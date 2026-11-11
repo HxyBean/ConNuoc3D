@@ -1,0 +1,267 @@
+## 3D remake (bắt đầu 2026-11-12)
+
+### Step 0.5: owner decisions (2026-11-12)
+
+- **Occlusion and wall/rock heights.** At the default pitch 60° an ortho camera hides `ΔY · cot(pitch)`
+  of the tile behind a taller block (h4 rock in front of h0: 58 %; a 1.45 wall in front of h0: 72 %).
+  Owner decision: wall and rock *visual* heights may vary with their position on the board — tallest
+  in the back row (nothing behind them to hide), just tall enough in the front rows so they do not hide
+  the water level behind them. Camera pitch stays tunable for the whole project, not fixed at step 2.5.
+  Rules are unchanged: walls and rock still never flood and are never walkable / always dry.
+  Formula (confirmed by the owner, 2026-11-12), implemented in `BoardMetrics` at step 2.1:
+  - Rock h4 (and `S`, `H`) stays at `TopY(4) = B + 4S` (1.20) everywhere: lower would sit too close
+    to the highest water surface (1.075) and look like h3; higher would look like a wall.
+  - A wall is tall, `B + wallSteps·S` (1.45), when the tile right behind it (row `y − 1`) is a wall
+    or outside the grid: there is nothing behind it to hide (the whole back row, inner wall runs).
+  - Any other wall is `TopY(4)` (1.20), told apart from rock by its dark material. That is the
+    lowest top that still stands G above the highest water, so it reads as "never floods".
+  - So `WallTopY` becomes `WallTopY(LevelData, GridPos)` instead of a fixed number.
+  - Rock in front of a low tile still hides part of it (h4 before h0: 58 % at 60°, 36 % at 70°);
+    only the pitch can reduce that.
+- **Water rise time = 0.2 s** (was 0.25 s): `WaterView.RiseSeconds = 0.2`, the same as the turn
+  animation (`PlayerView.MoveSeconds`). The 2D `GameController` ends a turn after `MoveSeconds`, so
+  the water now reaches its level exactly when the next queued turn starts; Mây on a raft never
+  floats off the deck at the end of a turn.
+- **Swept turn shows the water too** (option a): during the 0.3 s swept animation the water bodies
+  move to the levels of `StepResult.Attempted`, then back to `Previous`, alongside Mây sinking to that
+  surface and being pushed home, so the player sees *why* the move failed. View only; no rule change.
+- **Git without LFS** (owner, 2026-11-12, as in prompt P0.2): `.gitattributes` comes from the Unity
+  template but every `lfs` rule was turned into `binary` (no diff, no merge, no line-ending change)
+  and the macro removed; the repo's LFS hooks and local LFS config were removed with
+  `git lfs uninstall --local`. Global git-lfs on the machine is untouched. Revisit only if binary art
+  makes the repo too large (then LFS needs a remote that supports it).
+# Con Nuoc — implementation notes
+
+Short log of decisions and rule interpretations. The rules themselves live in
+`docs/CORE_MECHANICS.md`; if a note here contradicts that file, the file wins.
+
+## Environment
+
+- Editor installed is **Unity 6000.3.6f1 (Unity 6.3)**, not 6.6 as written in the brief.
+  Nothing in the plan needs a 6.6-only feature; target API 36 is available (SDK platform
+  android-36 ships with this editor's Android module).
+- Template: Universal 2D (URP 17.3). Input System 1.18 is installed and set as the only
+  active input handler. TextMeshPro ships inside uGUI 2.0; Device Simulator is built in.
+
+## Project settings (step 1)
+
+Applied by `Assets/Editor/ProjectSetup.cs` (menu **Tools > Con Nuoc > Apply Android Settings**)
+so the settings are reproducible and reviewable in code:
+
+- Active build target Android; portrait only (no autorotate to other orientations).
+- IL2CPP, ARM64 only. Target API 36. Minimum API left at the editor default.
+- Package name `com.tranphuonghoa.connuoc` is a placeholder — to be confirmed before release.
+- Internet permission forced off (Auto); no other permissions requested.
+
+## Rule interpretations
+
+- **Phase at a turning point** (decided by the owner, 2026-11-05): `phase: 3 up` and
+  `phase: 0 down` are accepted and turned around, since at 3 the tide can only fall and at 0
+  it can only rise. `TidePhase` stores "direction of the next change".
+- **Swept and blocked turns leave no trace**: no beat, no undo snapshot, no log entry, step
+  count unchanged (§4.5 says the state returns to how it was before the turn).
+- **Walls `#` count as dry** ("never flood") but are never walkable.
+- **Actions after winning** are ignored by `TideRules` (the level is over).
+- **Pearl pickup** is not placed in the §4 turn order yet, so it is not implemented; the
+  extension point is in `TideRules.Accept`. To decide when pearls are added.
+
+## Design decisions (not gameplay rules)
+
+- `LevelSession` (pure C#) owns state + `UndoStack` + `ActionLog` and handles Undo/Reset/Hint;
+  `TideRules.Step` only resolves Move/Wait and returns `Ignored` for the other three.
+- The action log holds only accepted Move/Wait turns. Undo pops both the undo stack and the
+  log; Reset clears both and returns to the start. So undo depth always equals log length and
+  replaying the log rebuilds the identical state and undo depth (§13). Reset is therefore not
+  undoable — say if you want it to be.
+- Log text form: one letter per action, `U D L R W`.
+- Parser: `name:` and `phase:` are required, `par:` is optional (0 = unknown). Tiles are single
+  characters separated by spaces. `objects:` must come after the grid and is the last section.
+  It also rejects: unequal row widths, a second `S`/`H`, objects on walls or outside the grid,
+  two rafts/pearls/gates on one tile, a tile in two zones, and a gate whose zone is undefined.
+  Object lines (rafts, gates, zones, pearls) are parsed and validated now; their rules come later.
+- `Assets/Scripts/Core` is the `ConNuoc.Core` assembly with `noEngineReferences: true`, so the
+  compiler itself keeps UnityEngine out of the rules.
+
+## Step 5: playable scene
+
+- The scene is generated: **Tools > Con Nuoc > Build Play Scene** (`Assets/Editor/PlaySceneBuilder.cs`)
+  writes the placeholder PNGs (`Assets/Art/Placeholder`), `Assets/Data/BoardPalette.asset`,
+  `Assets/Data/LevelDatabase.asset` (every `.txt` in `Assets/Levels`), the UI font and
+  `Assets/Scenes/Play.unity`, and makes Play the only scene in the build. Re-running overwrites
+  them. To use real art, change the sprites in BoardPalette instead of editing code.
+- Placeholder art: the GDD art table is not in this repo, so the height colours are my own
+  (mud → sand → dry sand → grass → grey rock). Height also shows as a side band that grows with
+  height (shadow offset) and one tick per level.
+- Font: TMP Essential Resources were extracted into `Assets/TextMesh Pro` (GUIDs kept). The UI
+  uses a **dynamic** font asset made from LiberationSans (OFL), which has every Vietnamese letter.
+  It has no ★, so the win panel says "3 / 3 sao" until star images exist. Swap in Be Vietnam Pro
+  later by building a new dynamic font asset.
+- Canvas is Screen Space - Camera (so headless tests can capture the UI). `ScreenInfo` wraps
+  screen size / safe area / dpi so tests can simulate a phone.
+
+### Input interpretations (please confirm or correct)
+
+- Swipe length is the straight-line distance (≥ 40 dp); direction = longer axis; an exact
+  diagonal counts as horizontal. The swipe fires as soon as the finger crosses 40 dp.
+- Tapping Mây's own tile does nothing (Wait is button-only, §5). A non-adjacent tap shows that
+  tile's 6-beat strip for 1.5 s; a long press shows it until release.
+- Gestures that start on a HUD element are ignored by the board.
+- Undo hold: one undo on press, then one every 0.15 s (no extra initial delay).
+- During the 0.3 s swept wave every input is dropped, Undo/Reset included ("no new commands").
+- Blocked moves (into `#`) play a 0.12 s bump that does not lock input.
+- Hint only shows "Gợi ý chưa có trong bản thử này" until the hint rules are implemented.
+- The pause menu has only "Tiếp tục"; Back again also resumes.
+
+### Not done yet (in the architecture but not in the first-session steps)
+
+- **Haptics**: Android's Vibrator API needs the VIBRATE permission, which conflicts with "no
+  permissions". `View.performHapticFeedback()` needs no permission — proposed for the Haptics
+  wrapper. To decide.
+- SessionSaver (pause → save level id + action log; resume offer), progress JSON.
+- Level Checker editor window, settings screen, hints.
+
+## Rafts (§6)
+
+- **Raft meets raft** (decided by the owner, 2026-11-06): when Mây on a floating raft moves onto a
+  flooded tile that already holds another raft, she steps onto that raft and her own raft stays
+  behind. The move is legal and costs one beat. (Suggest adding this sentence to CORE_MECHANICS §6.)
+- **When things are judged**: in §4 step 2 the raft decides whether to follow using the water
+  *before* this beat's change: it follows only if it is floating now, the target is flooded now,
+  and the target has no raft. So a tile that is dry now but floods this beat makes Mây step off
+  and then get swept; a tile that is flooded now but dries this beat takes the raft along, which
+  then grounds there.
+- **Floating/grounded is derived**, not stored: floating ⇔ water at the raft's tile > its height.
+  Step 4 therefore has nothing to update.
+- **Safety**: standing on any raft is safe (§4.5). A grounded raft acts as a step of height h + 1,
+  which is always dry because grounded means water ≤ h.
+- Wait never moves a raft. A grounded raft never moves.
+- View: floating rafts use a foam-rimmed sprite and bob slightly; grounded rafts sit on a dark
+  shadow. Long-press on a raft tile colours the gauge blue (floating, can carry) / green (grounded).
+- Readability was checked on a simulated 1080×2400 @ 420 dpi phone (tile ≈ 141 px ≈ 54 dp) and at
+  half that size; the two raft states stay distinct.
+
+## Gates and zones (§7)
+
+- **Pull** = a Move toward a lever tile; Mây is always adjacent because a Move looks one tile
+  ahead. Mây does not move, one beat is spent, the lever tile is never entered. A tap on the
+  adjacent lever is the same Move (TapMapper), so no extra input code was needed.
+- **1st pull** locks the zone at the level it has *when pulled* (before this beat's water change):
+  step 3 then moves the shared tide but not the zone.
+- **2nd pull** (decided by the owner, 2026-11-10): the zone rejoins the shared tide *in that same
+  beat* — after the pull it already has the new shared level. No extra "unlocking" state needed.
+- A pull that would flood Mây's tile (e.g. unlocking the zone she stands in) is swept like any
+  turn: cancelled, the zone stays as it was.
+- Pulling from a raft never moves the raft. Several gates may control one zone; each pull toggles.
+- View: zone borders in the zone colour (faint when unlocked, solid when locked), levers tinted in
+  the zone colour with the handle thrown and a padlock when locked. Each locked zone shows a strip
+  "Vùng A khóa ở mức N" under the tide gauge; the HUD reserves one strip height per zone so the
+  board does not jump. Long-press on a locked-zone tile shows that zone's held level in the gauge.
+- **Haptics** (decided by the owner, 2026-11-10): `View.performHapticFeedback` (CONFIRM on API 30+,
+  VIRTUAL_KEY below) — no permission. It follows the phone's own touch-feedback setting. Only the
+  lever pull pulses for now; swept and win (§9) can call `Haptics.Pulse()` too.
+
+## Player support: hints, stars, pearls, map, settings
+
+Owner decisions (2026-11-10):
+- **Hints open** after 2 minutes of play in the level *or* 5 resets; then each press of Gợi ý opens
+  the next tier (1 → 2 → 3); opened tiers stay until the level is left.
+- **Stars are not affected by hints**, including a win reached by tier-3 auto-play.
+- **Pearls** are picked up in §4 step 6: an accepted turn that ends with Mây on the pearl's tile
+  (also on a raft there). Swept turns never pick up; Undo puts a pearl back. Pearls go into the
+  progress file **only when the level is won**.
+- **Map**: regular levels open in order (clear N to open N + 1); bonus levels open at 10 pearls.
+
+Implementation notes:
+- Hints come from `HintPlanner` (Core): the Solver's shortest solution from the current state, or
+  from the level start if the current state can no longer win (then the hint says to restart and
+  tier 3 resets first). Tier 1 = the distinct tiles of that route; tier 2 = the first Wait or lever
+  pull (ring on the tile + the gauge cell of that beat); tier 3 = auto-play, one action per turn
+  animation. Any input during auto-play only stops it (a see-through full-screen button catches
+  taps). Tiers 1–2 refresh after every turn.
+- Progress JSON: `Application.persistentDataPath/progress.json`, written to `progress.json.tmp`
+  then swapped in with `File.Replace` (atomic rename). Unreadable/missing file → fresh progress.
+  Stores per level: cleared, best stars, best steps, pearl indices; plus settings.
+- Bonus levels live in `Assets/Levels/Bonus/*.txt` (none yet). The map shows them above the
+  regular islands with "cần 10 ngọc".
+- Settings: haptics switch drives `Haptics.Enabled`. Sound and music are stored and exposed as
+  `GameAudio.SoundEnabled / MusicEnabled`, but **the project has no audio yet** — future players
+  must read those flags.
+- Scenes: `LevelSelect` is the first scene in the build, `Play` second. Back on the map asks
+  "Thoát trò chơi?"; Back closes Settings first wherever it is open.
+- The placeholder font has no ★, so stars are sprites (placeholder art) and bonus islands are
+  labelled B1, B2…
+
+## Level design tools
+
+- **Tools > Con Nuoc > Level Checker**: one row per level file (regular + bonus) with grid size,
+  phase, object counts, par in the file vs. the Solver's par, the shortest solution (U D L R W) and
+  every problem: parse errors with their line (including the 7×11 limit), unsolvable, Solver state
+  limit reached, par missing (warning) or different (error). Buttons: open the file at the error
+  line, play the level right away, write the Solver's par into the file. "Tạo màn mới" creates the
+  next `NN_man_moi.txt` from a small template. Rechecks when the project changes.
+- **Level list**: `Assets/Data/LevelDatabase.asset` refreshes itself whenever a `.txt` in
+  `Assets/Levels` is added, removed, renamed or moved (no scene rebuild needed).
+  Manual: Tools > Con Nuoc > Refresh Level List.
+- **Playtest: Unlock All Levels** (menu toggle or the checker's toolbar): opens every island on the
+  map in the editor only (EditorPrefs; never in a build, never written to progress.json).
+- Test guard: `EveryLevelFile_ParsesIsSolvableAndHasTheRightPar` fails if any level file has an
+  error, so a broken or wrong-par level cannot slip through unnoticed. Missing par is allowed.
+- The checking logic is `LevelChecker` / `LevelText` in Core (pure), shared by the window and tests.
+
+## Shipped levels (design intent)
+
+| File | Difficulty | Teaches | Par | Key idea |
+|---|---|---|---|---|
+| 01_buoc_dau | easy | tide + heights | 7 | climb while the tide rises, come down as it falls |
+| 04_hai_loi | easy+ | Wait | 9 | upper path impossible; one Wait before the height-2 tile |
+| 05_be_tre | medium | raft | 11 | ride a channel of h0/h1; the raft grounds at water 0, wait for it to float; step off onto dry land |
+| 06_cua_cong | hard | gates | 16 | wait for low tide, lock zone A at 0, cross, lock zone B at 1 the moment you arrive |
+| 07_nuoc_cao_be_xa | super hard | raft + gates | 19 | lock zone A **low** to walk, lock the raft zone B **high** (3) so the raft floats over h2 |
+
+`LevelDesignTests` locks these in: par, ascending difficulty, each new mechanic required (no raft /
+no gate → unsolvable), and for 07 skipping gate B costs more than the 2-star slack. Levels were
+sketched with a throwaway Python mirror of the rules, then verified by the Unity Solver.
+
+### Chapter 2 (levels 08–12)
+
+| File | Difficulty | Par | Key idea |
+|---|---|---|---|
+| 08_loi_di_hoa_kenh | medium | 12 | pull the lever **from the raft at high tide**: the walkway is held at 3 and becomes water the raft can sail to the lighthouse |
+| 09_giu_nuoc_cho_trieu | hard | 22 | hold the canal at 2 (raft floats over h1), then, still on the raft, wait for low tide and lock the walkway at 0 |
+| 10_mot_cong_hai_lan | very hard | 33 | one zone, two levers: lock it at 3 to sail the 0/2 canal, then unlock and re-lock it at 0 to walk |
+| 11_ba_cua_cong | super hard | 40 | three zones: walkway A low, canal C high, and walkway B locked low from the raft mid-canal |
+| 12_hai_dang_cuoi | super hard | 42 | zone C high → low → high with three levers, two rafts, and walkway D locked low from the second raft |
+
+Design method: a fixed layout per idea (canals of alternating 0/2 so only a raft crosses them and
+only a high lock lets it float over the 2s), heights and start phase searched with a Python mirror
+of the rules, scored to punish waiting/back-and-forth and to require every object. Removing any
+object makes the level unsolvable or costs more than par + 3 (checked by `LevelDesignTests`, where
+a removed lever's tile becomes a wall). The shortest solutions often "wait" by stepping on and off
+the raft or toggling a lever; that is equivalent to pressing Chờ.
+
+Known issue: 11 and 12 are 11 rows tall. With their 3 / 2 zone strips the HUD leaves about
+40–46 dp per tile on 16:9–20:9 phones (the width alone allows ~54 dp). A compact HUD for tall
+levels would fix it.
+
+## Decision: remake in 3D (2026-11-12)
+
+The owner decided the 2D/2.5D view cannot show water level against tile height clearly enough (when a
+raft is grounded, when it can be paddled across). The game will be remade as a 3D project (`ConNuoc3D`,
+URP Universal 3D) with box tiles; rules and turn loop unchanged. Plan, structure, prompts and script
+skeletons: `docs/remake3d/`. The tile-art work below is superseded.
+
+## Tile art (2.5D pixel art)
+
+Owner decisions (2026-11-11): pixel art 64 px per cell; 2.5D tiles whose front side face hangs into
+the row below. Convention in `docs/ART_GUIDE.md` and `TileArt.cs`: canvas 64×96, top face = rows
+0–63, side face 4 + 6·height px, water surface 3 px above the top of a same-level tile (so "flooded
+⟺ height ≤ water" holds in pixels too). One drawing per (height, water level) plus a dry drawing.
+- The ground is no longer a Tilemap (deviation from the original brief): every tile is its own
+  SpriteRenderer pair in `WaterView`, sorted so upper rows draw over lower rows, and the new water
+  drawing cross-fades over the old one in 0.25 s. A Tilemap cannot sort per row this way.
+- `BoardView.WorldBounds` includes the side faces below the last row, so the camera fits them.
+- Art pipeline: PNGs in `Assets/Art/Tiles` get import settings automatically and are assigned to
+  the BoardPalette by name (`TileArtTools`); Build Play Scene never overwrites them. Missing
+  drawings fall back to the old flat placeholders, and a flooded tile without water art is tinted
+  blue. No 2.5D placeholder set was generated on purpose (the owner draws them); one sample block
+  is in `docs/art/khoi_mau_h2_w1.png`.
