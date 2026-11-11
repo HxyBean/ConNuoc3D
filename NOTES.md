@@ -152,6 +152,34 @@
   need UnityEngine); their raft cases (pearl on a raft over h0, raft stranded behind S rock) do not depend on
   the change. Unity's Test Runner is the final check.
 
+- Water look tuned by the owner: `M_Water` alpha ≈ 0.29 (was 0.55), colour `2F7FD0`.
+- Stage 4 committed with EditMode 298/298 green; level 07 played to a win in the Sandbox.
+
+### Stage 5: HUD
+
+- Copied unchanged from 2D (GUIDs kept): `HudView`, `HoldButton`, `SafeAreaPanel`, `SettingsView`, and
+  `TideGaugeView` with the one planned edit (`BindLevel(LevelData, BoardStyle)`, zone colours from the
+  style). The raft preview caption of the gauge still reads right under the new raft rule.
+- **The HUD is built by a menu** (owner's choice, 2026-11-12, instead of by hand — overrides the 02_LO_TRINH
+  5.2 plan): **Tools > Con Nuoc > Build HUD** (`Assets/Editor/HudBuilder.cs`, with the 2D `UiBuilder`
+  helper copied over). It builds the 2D layout into the open scene (reference 1080×1920, match 0.5,
+  Screen Space - Camera at plane distance 5 on the CameraFitter camera, sorting order 100), wires every
+  HudView / TideGaugeView / HoldButton / SettingsView slot and CameraFitter.boardArea, adds an EventSystem
+  with InputSystemUIInputModule if missing. Re-running replaces the old "HUD" (hand edits to it are lost).
+  Placeholder sprites: Unity's built-in `UISprite` (rounded / fill) and `Knob` (Reset ring, stars). Font:
+  dynamic TMP asset from LiberationSans with ASCII + every Vietnamese letter, at
+  `Assets/Fonts/UI Font (LiberationSans Dynamic).asset`. Pause button label is "II" (no ‖ glyph).
+- Layout (from the 2D builder): top bar 150, tide gauge 190 under it, bottom bar 280, BoardArea between
+  (top 340, bottom 280), toast 290 above the bottom; Wait 270×230 in the middle, Undo/Reset 190×180,
+  Hint 140×180. HudView.ReserveZoneStrips lowers BoardArea's top by 52 per zone.
+- `CameraFitter` (5.3) fits the board into BoardArea (measured in the root canvas's space, scaled to
+  ScreenInfo.Size) minus 16 dp, and refits in LateUpdate whenever that rectangle, the screen, the pitch or
+  the board bounds change. Empty BoardArea = whole safe area as before.
+- Sandbox got optional `Gauge` / `Hud` slots: it binds the level (name, zone strips reserved) and updates
+  the gauge and "Nhịp n / par p" after every action, so the HUD can be checked before GameController (6.1).
+  The HUD buttons do nothing until 6.1.
+- Checked outside Unity: Game and Editor assemblies compile against Unity's own DLLs with no error.
+
 - Level 12 was briefly edited by hand (a row removed, which shifted every object line below it and put
   a lever on a wall); restored to the committed version at the owner's request.
   Known placeholder limit: inner faces between neighbouring transparent water cells can show as faint

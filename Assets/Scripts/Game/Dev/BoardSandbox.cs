@@ -18,6 +18,9 @@ namespace ConNuoc.Game
         [SerializeField] WaterView water;
         [SerializeField] RaftView rafts;
         [SerializeField] PlayerView player;
+        [Header("Optional (stage 5): HUD preview before GameController exists")]
+        [SerializeField] TideGaugeView gauge;
+        [SerializeField] HudView hud;
 
         // ---- State ----
         LevelSession session;
@@ -61,6 +64,7 @@ namespace ConNuoc.Game
             board.Build(session.Level);
             water.Build(session.Level);
             rafts.Build(session.Level);
+            BindHud();
             SnapViews();
             LogBeat("start");
         }
@@ -112,6 +116,7 @@ namespace ConNuoc.Game
                 case TurnOutcome.Undone:
                 case TurnOutcome.Restarted: SnapViews(); break;
             }
+            ShowHud(result.Swept ? result.Attempted : session.State);
             LogBeat(result.Outcome.ToString());
         }
 
@@ -151,6 +156,7 @@ namespace ConNuoc.Game
         void RestoreAfterSwept()
         {
             sweptPlaying = false;
+            ShowHud(session.State);
             water.Show(session.State, animate: true);
             rafts.Show(session.State, animate: true);
         }
@@ -170,6 +176,21 @@ namespace ConNuoc.Game
             water.Show(session.State, animate: false);
             rafts.Show(session.State, animate: false);
             player.Place(session.State);
+            ShowHud(session.State);
+        }
+
+        void BindHud()
+        {
+            if (gauge != null) gauge.BindLevel(session.Level, board.Style);
+            if (hud == null) return;
+            hud.SetLevelName(session.Level.Name);
+            hud.ReserveZoneStrips(session.Level.Zones.Count);
+        }
+
+        void ShowHud(GameState state)
+        {
+            if (gauge != null) gauge.Show(state);
+            if (hud != null) hud.SetSteps(session.State.Steps, session.Level.Par);
         }
 
         void LogBeat(string what)

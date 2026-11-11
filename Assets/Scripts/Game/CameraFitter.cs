@@ -17,16 +17,17 @@ namespace ConNuoc.Game
         [Tooltip("Owner's chosen value 50 (NOTES.md, stage 3); still tunable.")]
         [SerializeField, Range(45f, 80f)] float pitch = 50f;
         [SerializeField] BoardView board;
-        [Tooltip("Empty = whole safe area. (Fitting into the HUD's BoardArea comes at step 5.3.)")]
+        [Tooltip("HUD's BoardArea (between the tide gauge and the bottom bar). Empty = whole safe area.")]
         [SerializeField] RectTransform boardArea;
 
         // ---- State ----
         Camera cam;
         Vector2 fittedScreen;
-        Rect fittedSafeArea;
+        Rect fittedArea;
         float fittedPitch;
         Bounds fittedBounds;
         readonly Vector3[] corners = new Vector3[8];
+        readonly Vector3[] areaCorners = new Vector3[4];
 
         /// <summary>Width of one tile on screen, in pixels.</summary>
         public float TilePixels { get; private set; }
@@ -35,8 +36,8 @@ namespace ConNuoc.Game
 
         void Awake() => cam = GetComponent<Camera>();
 
-        // Update is called once per frame
-        void Update()
+        // LateUpdate runs after SafeAreaPanel and HudView moved the board area this frame
+        void LateUpdate()
         {
             if (NeedsFit()) Fit();
         }
@@ -53,13 +54,13 @@ namespace ConNuoc.Game
 
         // ---- Helpers ----
         bool NeedsFit() =>
-            board != null && (ScreenInfo.Size != fittedScreen || ScreenInfo.SafeArea != fittedSafeArea
+            board != null && (ScreenInfo.Size != fittedScreen || AreaInPixels() != fittedArea
                               || !Mathf.Approximately(pitch, fittedPitch) || board.WorldBounds != fittedBounds);
 
         void Remember()
         {
             fittedScreen = ScreenInfo.Size;
-            fittedSafeArea = ScreenInfo.SafeArea;
+            fittedArea = AreaInPixels();
             fittedPitch = pitch;
             fittedBounds = board.WorldBounds;
         }
@@ -67,9 +68,35 @@ namespace ConNuoc.Game
         /// <summary>Screen rectangle (pixels) the board must fit in, margin already removed.</summary>
         Rect TargetRect()
         {
-            var area = ScreenInfo.SafeArea; // TODO 5.3: boardArea's screen rectangle when set
+            var area = AreaInPixels();
             float margin = ScreenInfo.DpToPixels(MarginDp);
             return new Rect(area.x + margin, area.y + margin, area.width - 2f * margin, area.height - 2f * margin);
+        }
+
+        /// <summary>The HUD's board area in screen pixels, or the safe area when none is set.</summary>
+        Rect AreaInPixels() => boardArea != null ? BoardAreaInPixels() : ScreenInfo.SafeArea;
+
+        /// <summary>
+        /// Measured in the root canvas's own space, then scaled to the screen, so moving or tilting this camera
+        /// (the canvas is Screen Space - Camera on it) can never skew the result.
+        /// </summary>
+        Rect BoardAreaInPixels()
+        {
+            var canvas = boardArea.GetComponentInParent<Canvas>();
+            if (canvas == null) return ScreenInfo.SafeArea;
+            var canvasRect = (RectTransform)canvas.rootCanvas.transform;
+            boardArea.GetWorldCorners(areaCorners);
+            var min = Normalized(canvasRect, areaCorners[0]);
+            var max = Normalized(canvasRect, areaCorners[2]);
+            var screen = ScreenInfo.Size;
+            return Rect.MinMaxRect(min.x * screen.x, min.y * screen.y, max.x * screen.x, max.y * screen.y);
+        }
+
+        static Vector2 Normalized(RectTransform canvasRect, Vector3 worldPoint)
+        {
+            Vector2 local = canvasRect.InverseTransformPoint(worldPoint);
+            var r = canvasRect.rect;
+            return new Vector2((local.x - r.xMin) / r.width, (local.y - r.yMin) / r.height);
         }
 
         /// <summary>Projects the board's 8 corners on the camera plane, sizes the view and centres it on the rect.</summary>
