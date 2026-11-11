@@ -17,6 +17,8 @@ namespace ConNuoc.Game
         [SerializeField] LayerMask boardLayer;
         [Tooltip("For the preview marker's height: it rests on the water when the tile is flooded.")]
         [SerializeField] WaterView water;
+        [Tooltip("On Board/Objects (step 7.2). Empty = no zone borders.")]
+        [SerializeField] ZoneBorderView zoneBorders;
 
         /// <summary>Markers float this far above the ground or water surface.</summary>
         public const float MarkerLift = 0.01f;
@@ -24,6 +26,8 @@ namespace ConNuoc.Game
 
         // ---- State ----
         GameObject previewMarker;
+        readonly System.Collections.Generic.List<(LeverView lever, int zone)> levers =
+            new System.Collections.Generic.List<(LeverView, int)>();
         public LevelData Level { get; private set; }
         public BoardStyle Style => style;
         public BoardMetrics Metrics => style.metrics;
@@ -52,6 +56,8 @@ namespace ConNuoc.Game
                 SpawnBlock(new GridPos(x, y));
             SpawnRing();
             SpawnLighthouse();
+            SpawnLevers();
+            if (zoneBorders != null) zoneBorders.Build(level);
             WorldBounds = ComputeBounds();
         }
 
@@ -81,7 +87,12 @@ namespace ConNuoc.Game
             return water != null ? Mathf.Max(top, water.SurfaceYAt(tile)) : top;
         }
 
-        public void ShowGates(GameState state) { }   // TODO 7.1
+        /// <summary>Levers thrown and padlocked for locked zones; zone borders solid when locked (§7).</summary>
+        public void ShowGates(GameState state)
+        {
+            foreach (var (lever, zone) in levers) lever.SetLocked(state.IsZoneLocked(zone), animate: true);
+            if (zoneBorders != null) zoneBorders.Show(state);
+        }
         public void ShowPearls(GameState state) { }  // TODO 8.1
 
         public void ShowPreview(GridPos tile)
@@ -145,6 +156,46 @@ namespace ConNuoc.Game
                 : PlaceholderLighthouse();
             lighthouse.name = "Lighthouse";
             lighthouse.transform.position = TopOf(Level.Goal);
+        }
+
+        void SpawnLevers()
+        {
+            levers.Clear();
+            foreach (var gate in Level.Gates)
+            {
+                var lever = style.leverPrefab != null ? Instantiate(style.leverPrefab, objectsRoot) : PlaceholderLever();
+                lever.name = $"Lever {gate.ZoneName} {gate.Lever.X},{gate.Lever.Y}";
+                lever.transform.position = TopOf(gate.Lever);
+                var view = lever.GetComponent<LeverView>();
+                if (view == null) { Debug.LogWarning("[ConNuoc] leverPrefab has no LeverView.", lever); continue; }
+                view.SetZoneColor(style.ZoneColor(gate.ZoneIndex));
+                levers.Add((view, gate.ZoneIndex));
+            }
+        }
+
+        /// <summary>Until Lever.prefab exists (step 7.1): a post, a handle that tilts, a padlock cube.</summary>
+        GameObject PlaceholderLever()
+        {
+            var root = new GameObject();
+            root.transform.SetParent(objectsRoot, false);
+            var post = Part(PrimitiveType.Cylinder, root.transform, new Vector3(0f, 0.05f, 0f), new Vector3(0.3f, 0.05f, 0.3f));
+            var pivot = new GameObject("Handle").transform;
+            pivot.SetParent(root.transform, false);
+            pivot.localPosition = new Vector3(0f, 0.1f, 0f);
+            var stick = Part(PrimitiveType.Cube, pivot, new Vector3(0f, 0.2f, 0f), new Vector3(0.06f, 0.4f, 0.06f));
+            var padlock = Part(PrimitiveType.Cube, root.transform, new Vector3(0f, 0.25f, -0.22f), new Vector3(0.16f, 0.16f, 0.06f));
+            root.AddComponent<LeverView>().Configure(pivot, padlock.gameObject, new[] { post, stick });
+            return root;
+        }
+
+        static Renderer Part(PrimitiveType shape, Transform parent, Vector3 position, Vector3 scale)
+        {
+            var part = GameObject.CreatePrimitive(shape);
+            Destroy(part.GetComponent<Collider>());
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            return part.GetComponent<Renderer>();
         }
 
         /// <summary>Until Lighthouse.prefab exists (step 8.1): a white column standing on the H tile.</summary>

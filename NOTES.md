@@ -206,6 +206,22 @@
   `LevelCheckerWindow` comes over (stage 9), its "Tạo màn mới" must create `13.txt`-style names, not
   `NN_man_moi.txt`. Older notes in this file still use the old ids.
 
+### Stage 7: gates and zones
+
+- `LeverView`: handle rotates on its local Z, −35° open / +35° locked, SmoothStep over 0.2 s when the lock
+  changes (snap otherwise); padlock shown while locked; tint by `MaterialPropertyBlock` (`_BaseColor`), so
+  materials are never duplicated. `Configure(...)` lets a code-built lever work without a prefab.
+- `BoardView` spawns one lever per `gate` on the lever tile's top (prefab `BoardStyle.leverPrefab`, or a
+  placeholder: cylinder post + tilting stick + padlock cube, no colliders), and `ShowGates(state)` updates
+  levers and zone borders — still the single call GameController makes (§6 contract).
+- `ZoneBorderView` (on Board/Objects, wired into BoardView's new `zoneBorders` slot): one bar on every edge of
+  a zone tile whose neighbour is not in the same zone (`OuterEdges`, tested), lying on that tile's visible
+  surface (`BoardView.SurfaceYAt`: water or ground) and following the water in LateUpdate. Open: 0.04 thick,
+  zone colour darkened to 55 %, alpha 0.35; locked: 0.08 thick, full colour, alpha 1. Placeholder bars are
+  opaque cubes, so the alpha only shows with a transparent `barPrefab`; thickness and brightness carry it.
+- Zone water bodies were already split per zone in stage 3, so a locked zone shows a water step at its
+  border. TideGaugeView's locked-zone strips are unchanged from 2D.
+
 - Level 12 was briefly edited by hand (a row removed, which shifted every object line below it and put
   a lever on a wall); restored to the committed version at the owner's request.
   Known placeholder limit: inner faces between neighbouring transparent water cells can show as faint
