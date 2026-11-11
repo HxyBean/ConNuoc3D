@@ -21,8 +21,19 @@ namespace ConNuoc.EditorTools
         [MenuItem("Tools/Con Nuoc/Refresh Level List")]
         public static void RefreshMenu()
         {
-            var database = Refresh();
-            if (database != null) Debug.Log($"[ConNuoc] Level list: {database.RegularCount} level(s), {database.Count - database.RegularCount} bonus.");
+            var database = Refresh() ?? Create();
+            Debug.Log($"[ConNuoc] Level list: {database.RegularCount} level(s), {database.Count - database.RegularCount} bonus.");
+        }
+
+        /// <summary>
+        /// Creates the database asset when it is missing. The 2D project made it in PlaySceneBuilder;
+        /// the 3D project builds its scenes by hand, so the menu creates it instead.
+        /// </summary>
+        static LevelDatabase Create()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/Data")) AssetDatabase.CreateFolder("Assets", "Data");
+            AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<LevelDatabase>(), DatabasePath);
+            return Refresh();
         }
 
         /// <summary>Re-reads the level folders into the database asset. Returns null if the asset does not exist yet.</summary>

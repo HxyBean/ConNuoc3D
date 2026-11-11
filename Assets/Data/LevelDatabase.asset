@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d56e76272cd86f40b54ea5d9ffeb3d4, type: 3}
+  m_Name: LevelDatabase
+  m_EditorClassIdentifier: ConNuoc.Game::ConNuoc.Game.LevelDatabase
+  levels:
+  - {fileID: 4900000, guid: a0efb7c0bdd2191479ee277d7aa092e8, type: 3}
+  - {fileID: 4900000, guid: 8197f5167f3357e40908acae78c070d1, type: 3}
+  - {fileID: 4900000, guid: 9d42d10e87e6cf446a04bb50b697a867, type: 3}
+  - {fileID: 4900000, guid: 5221d4d5693e1b64d86207f00db9e663, type: 3}
+  - {fileID: 4900000, guid: 8a47428dcd91c97458bf0cddacd05bb5, type: 3}
+  - {fileID: 4900000, guid: 0de20f9c27997b6468cc88e699214a10, type: 3}
+  - {fileID: 4900000, guid: 2361f61f458c9f34fb40e7cf25900718, type: 3}
+  - {fileID: 4900000, guid: 69ee2105273f3a948a3e496676a3a723, type: 3}
+  - {fileID: 4900000, guid: 5475fe3a6fd65ee4fb84fef202d2f6c8, type: 3}
+  - {fileID: 4900000, guid: 59bdc101d6e539d42b31390e6653d927, type: 3}
+  bonusLevels: []

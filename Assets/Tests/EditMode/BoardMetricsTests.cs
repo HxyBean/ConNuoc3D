@@ -1,0 +1,113 @@
+using ConNuoc.Core;
+using ConNuoc.Game;
+using NUnit.Framework;
+using static ConNuoc.Tests.TestLevels;
+
+namespace ConNuoc.Tests
+{
+    /// <summary>Locks the 3D contract of 01_CAU_TRUC_GAME.md §7: what the board shows must match TideRules.</summary>
+    public class BoardMetricsTests
+    {
+        const float Tolerance = 1e-5f;
+        readonly BoardMetrics metrics = new BoardMetrics();
+
+        [Test]
+        public void DefaultMetrics_AreValid() => Assert.IsTrue(metrics.IsValid(out var reason), reason);
+
+        // ---- dry / flooded (§7.2) ----
+
+        [Test]
+        public void TileLooksFlooded_ExactlyWhenHeightIsAtMostWater()
+        {
+            for (int h = 0; h <= LevelData.RockHeight; h++)
+            for (int w = 0; w <= 3; w++)
+            {
+                bool looksFlooded = metrics.TopY(h) < metrics.WaterY(w);
+                Assert.AreEqual(!TideRules.IsDry(h, w), looksFlooded, $"h{h} w{w}");
+            }
+        }
+
+        [Test]
+        public void WaterSurface_StaysAtLeastHalfAStepFromEveryTileTop()
+        {
+            for (int h = 0; h <= LevelData.RockHeight; h++)
+            for (int w = 0; w <= 3; w++)
+            {
+                float distance = System.Math.Abs(metrics.TopY(h) - metrics.WaterY(w));
+                Assert.GreaterOrEqual(distance, metrics.Gap - Tolerance, $"h{h} w{w}");
+            }
+        }
+
+        // ---- rafts (§7.3) ----
+
+        [Test]
+        public void GroundedRaftOnJustFloodedTile_DeckStaysAboveWater()
+        {
+            for (int h = 0; h <= 3; h++)
+                Assert.Greater(metrics.RaftDeckY(h, h), metrics.WaterY(h), $"h{h} w{h}");
+        }
+
+        [Test]
+        public void GroundedRaft_RestsOnTheTileTop()
+        {
+            for (int h = 0; h <= 3; h++)
+            for (int w = 0; w <= h; w++)
+                Assert.AreEqual(metrics.TopY(h), metrics.RaftBottomY(h, w), Tolerance, $"h{h} w{w}");
+        }
+
+        [Test]
+        public void FloatingRaft_HasWaterUnderIt()
+        {
+            for (int h = 0; h <= 2; h++)
+            for (int w = h + 1; w <= 3; w++)
+                Assert.Greater(metrics.RaftBottomY(h, w), metrics.TopY(h), $"h{h} w{w}");
+        }
+
+        [Test]
+        public void ThinRaftOnTinySteps_IsReportedInvalid()
+        {
+            var thin = new BoardMetrics { step = 0.1f, raftThickness = 0.04f };
+            Assert.IsFalse(thin.IsValid(out _));
+            Assert.LessOrEqual(thin.RaftDeckY(1, 1), thin.WaterY(1), "with these numbers a grounded raft sinks");
+        }
+
+        // ---- walls (NOTES.md, step 0.5) ----
+
+        [Test]
+        public void Level04_BackRowWallIsTall_InnerWallMatchesRock()
+        {
+            var level = Level04();
+            float rock = metrics.TopY(LevelData.RockHeight);
+            Assert.Greater(metrics.WallTopY(level, new GridPos(1, 0)), rock, "back row: nothing behind");
+            Assert.Greater(metrics.WallTopY(level, new GridPos(0, 1)), rock, "a wall behind it");
+            Assert.AreEqual(rock, metrics.WallTopY(level, new GridPos(2, 2)), Tolerance, "a height-3 tile behind it");
+        }
+
+        [Test]
+        public void BlockTopY_UsesWallHeightForWalls_AndTileHeightOtherwise()
+        {
+            var level = Level04();
+            Assert.AreEqual(metrics.WallTopY(level, new GridPos(2, 2)), metrics.BlockTopY(level, new GridPos(2, 2)), Tolerance);
+            Assert.AreEqual(metrics.TopY(3), metrics.BlockTopY(level, new GridPos(2, 1)), Tolerance);
+        }
+
+        // ---- where Mây stands (§7.4) ----
+
+        [Test]
+        public void StandY_IsTheTileTop_WithoutARaft()
+        {
+            var level = Level04();
+            var state = new LevelSession(level).State;
+            Assert.AreEqual(metrics.TopY(LevelData.RockHeight), metrics.StandY(level, state, level.Start), Tolerance);
+        }
+
+        [Test]
+        public void StandY_IsTheRaftDeck_OnARaft()
+        {
+            var level = LevelParser.Parse("name: T\nphase: 1 up\ngrid:\nS 0 H\nobjects:\nraft 1,0\n", "raft");
+            var state = new LevelSession(level).State;
+            var raftTile = new GridPos(1, 0);
+            Assert.AreEqual(metrics.RaftDeckY(0, 1), metrics.StandY(level, state, raftTile), Tolerance);
+        }
+    }
+}

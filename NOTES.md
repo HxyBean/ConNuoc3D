@@ -40,6 +40,45 @@
   `Scripts/Input`; from `Scripts/Game` only `TurnQueue, HintTracker, Progress, LevelDatabase, Haptics,
   PlaytestOptions`; `Editor/ProjectSetup, AndroidBuilder, LevelDatabaseTools`; all EditMode tests;
   levels 01, 04–12. `13_man_moi.txt` (unfinished draft) was left out. None of these reference a 2D view.
+- **Refresh Level List creates the database**: in 2D, `Assets/Data/LevelDatabase.asset` was made by
+  `PlaySceneBuilder` and the menu only refreshed an existing asset, so in 3D the menu did nothing.
+  `LevelDatabaseTools.RefreshMenu` now creates the asset when it is missing, then fills it.
+- **Working mode changed** (owner, 2026-11-12): Claude now creates and writes every code file (scripts,
+  tests, asmdef edits) itself; the owner only does Editor work (scenes, GameObjects, prefabs, materials,
+  layers, Inspector references, running Test Runner). This replaces "the owner creates scripts from the
+  template" in P0 / 02_LO_TRINH; new scripts still follow the template layout of 04_KHUNG_SCRIPT.md.
+
+### Step 2.1: BoardMetrics
+
+- `BoardMetrics` adds `BlockTopY(level, tile)` (wall → `WallTopY`, else `TopY(height)`) so BoardView
+  and the camera bounds never pass the wall height −1 into `TopY`.
+- `IsValid` also requires `wallSteps >= 4` (a tall wall is never lower than rock) and `raftDraft >= 0`.
+- The owner no longer writes tests either (2026-11-12): Claude wrote `BoardMetricsTests` (flooded ⇔
+  `h ≤ w`, surface ≥ G from every top, grounded raft deck above water, floating raft has water under it,
+  thin-raft numbers reported invalid, level 04 wall heights, StandY on tile / raft).
+
+### Steps 2.3–2.5: BoardStyle, BoardView, Sandbox, CameraFitter
+
+- `BoardStyle.GroundPrefab(h)` returns the per-height override or `blockPrefab`; an override model keeps
+  its own size and materials, the default block is scaled to `BlockTopY` and painted.
+- `BoardView` sets every block to the `boardLayer` layer when the mask holds exactly one layer, and adds
+  a `TileBlock` if the prefab has none. Until `Lighthouse.prefab` exists (8.1) the goal gets a white
+  cylinder without collider. `WorldBounds` is cached at `Build`.
+- `BoardSandbox` has a context-menu **Rebuild** (reload `levelId`, re-read BoardStyle numbers) for
+  tuning in Play Mode, because `Build` only runs at Start.
+- `CameraFitter` (done with 2.4 so the board is visible right away): pitch from the Inspector, yaw 0;
+  re-fits when screen size, safe area, pitch or board bounds change; fits the whole safe area minus
+  16 dp until the HUD's BoardArea exists (5.3). Camera sits 10 units in front of the nearest corner.
+- Light direction: 01_CAU_TRUC_GAME §7.6 says "from front-left", 02_LO_TRINH 2.5 says rotation
+  (50, −30, 0), which lights from front-right. Suggested (50, 30, 0) to match §7.6; the owner used it.
+- **Camera pitch = 66.5°** (owner, tuned in Play Mode on 2026-11-12; default in `CameraFitter` and the
+  Play scene). At 66.5° a block 1 unit taller than the tile behind hides `cot(66.5°) ≈ 43 %` of it
+  (h4 rock before h0), a 1.45 wall before h0 ≈ 54 % (only back-row walls are that tall, and nothing is
+  behind them); on screen a tile is `sin(66.5°) ≈ 0.92` as tall as it is wide.
+  Base 0.2 / Step 0.25 kept. Stays tunable for the rest of the project.
+- Default materials: h0 `3B2E22`, h1 `7A6445`, h2 `C9AE73`, h3 `A6D86A`, h4 `E0E0E0`, wall `1E1E24`,
+  raft `E3B341`, water `2F7FD0` (transparent). Light rotation (50, 30, 0), soft shadows.
+- EditMode: 277/277 green (266 carried over + 11 BoardMetricsTests).
 # Con Nuoc — implementation notes
 
 Short log of decisions and rule interpretations. The rules themselves live in
