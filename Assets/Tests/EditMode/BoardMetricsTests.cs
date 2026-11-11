@@ -93,7 +93,7 @@ namespace ConNuoc.Tests
             // Level 12 has no border: its last row (y = 10) is open ground, so the ring in front of it
             // must not stand taller than rock and hide that row's water.
             var level = LevelParser.Parse(UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.TextAsset>(
-                "Assets/Levels/12_hai_dang_cuoi.txt").text, "12_hai_dang_cuoi");
+                "Assets/Levels/12.txt").text, "12");
             float rock = metrics.TopY(LevelData.RockHeight);
             Assert.AreEqual(rock, metrics.WallTopY(level, new GridPos(0, level.Height)), Tolerance, "front ring before H");
             Assert.Greater(metrics.WallTopY(level, new GridPos(3, -1)), rock, "back ring: nothing behind");

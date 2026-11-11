@@ -46,7 +46,7 @@ namespace ConNuoc.Tests
         [Test]
         public void SweptTurn_LooksUnderWater()
         {
-            var level = Load("04_hai_loi");
+            var level = Load("4");
             var session = new LevelSession(level);
             session.Apply(GameAction.Right);
             var swept = session.Apply(GameAction.Right);

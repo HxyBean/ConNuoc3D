@@ -180,6 +180,32 @@
   The HUD buttons do nothing until 6.1.
 - Checked outside Unity: Game and Editor assemblies compile against Unity's own DLLs with no error.
 
+### Stage 6: full turn loop
+
+- `GameController` and `HintDirector` copied from 2D (GUIDs kept). GameController edits, exactly the ones
+  planned in 01_CAU_TRUC_GAME §4.2: `BindLevel(level, board.Style)`; PlayerView gets `GameState`
+  (`Place(State)`, `AnimateMove(Previous, Next)`, `AnimateBump(state, dir)`, `AnimateSwept(Previous,
+  Attempted)`); `board.ShowPearls` called next to `ShowGates`; **haptics** (§9): `Haptics.Pulse()` when
+  swept and once when a win is recorded (lever pull already pulsed). Turn flow unchanged.
+- `BoardView.TryScreenToTile`: ray from the touch, `boardLayer` only, first block hit → its `TileBlock`
+  (walls included, so a tap on an adjacent wall is a bump as before). The decorative ring has no collider.
+- `BoardView.SurfaceYAt(tile)` = max(block top, water surface); the preview marker (BoardView) and the hint
+  markers (`HintOverlayView`, rewritten for 3D) rest there + 0.01 and follow the water in LateUpdate; the
+  key ring pulses ±12 %. BoardView got a `water` slot for that.
+- `Markers`: uses `BoardStyle.previewMarkerPrefab / routeMarkerPrefab / keyMarkerPrefab` when set, otherwise a
+  tinted flat quad without collider, so step 6 works before the Marker_* prefabs exist.
+- The Sandbox must be switched off once the Game object exists (both read the keyboard and build the board).
+- "Bản đồ" / "Về bản đồ" load the LevelSelect scene, which arrives at stage 9: until then they log an error.
+- Checked outside Unity: Game, Editor and EditMode test assemblies compile against Unity's DLLs.
+- **Level files renamed by the owner** (2026-11-12): `01_buoc_dau.txt` → `1.txt`, `04_hai_loi` → `4`,
+  `05_be_tre` → `5`, `06_cua_cong` → `6`, `07_nuoc_cao_be_xa` → `7`, `08_loi_di_hoa_kenh` → `8`,
+  `09_giu_nuoc_cho_trieu` → `9`, `10_mot_cong_hai_lan` → `10`, `11_ba_cua_cong` → `11`, `12_hai_dang_cuoi` → `12`
+  (GUIDs kept). The file name is the level id (progress keys, Sandbox `levelId`). Kept at the owner's
+  choice; `LevelDatabaseTools` now sorts in **natural order** (numbers by value: 1, 4, 5 … 12, not
+  1, 10, 11, 12, 4 …). Tests use the new ids. The in-game title still comes from the `name:` line. When
+  `LevelCheckerWindow` comes over (stage 9), its "Tạo màn mới" must create `13.txt`-style names, not
+  `NN_man_moi.txt`. Older notes in this file still use the old ids.
+
 - Level 12 was briefly edited by hand (a row removed, which shifted every object line below it and put
   a lever on a wall); restored to the committed version at the owner's request.
   Known placeholder limit: inner faces between neighbouring transparent water cells can show as faint

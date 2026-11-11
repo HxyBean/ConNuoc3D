@@ -41,16 +41,16 @@ namespace ConNuoc.Tests
 
         static int Par(LevelData level) => Solver.Solve(level).Par;
 
-        [TestCase("01_buoc_dau", 7)]
-        [TestCase("04_hai_loi", 9)]
-        [TestCase("05_be_tre", 10)] // was 11 before the raft rule change (NOTES.md)
-        [TestCase("06_cua_cong", 16)]
-        [TestCase("07_nuoc_cao_be_xa", 19)]
-        [TestCase("08_loi_di_hoa_kenh", 12)]
-        [TestCase("09_giu_nuoc_cho_trieu", 22)]
-        [TestCase("10_mot_cong_hai_lan", 33)]
-        [TestCase("11_ba_cua_cong", 40)]
-        [TestCase("12_hai_dang_cuoi", 42)]
+        [TestCase("1", 7)]
+        [TestCase("4", 9)]
+        [TestCase("5", 10)] // was 11 before the raft rule change (NOTES.md)
+        [TestCase("6", 16)]
+        [TestCase("7", 19)]
+        [TestCase("8", 12)]
+        [TestCase("9", 22)]
+        [TestCase("10", 33)]
+        [TestCase("11", 40)]
+        [TestCase("12", 42)]
         public void Level_HasItsDesignedPar(string id, int par)
         {
             var level = Load(id);
@@ -61,7 +61,7 @@ namespace ConNuoc.Tests
         [Test]
         public void Levels_GetHarderInOrder()
         {
-            string[] order = { "01_buoc_dau", "04_hai_loi", "05_be_tre", "06_cua_cong", "07_nuoc_cao_be_xa" };
+            string[] order = { "1", "4", "5", "6", "7" };
             var pars = order.Select(id => Load(id).Par).ToArray();
             Assert.That(pars, Is.Ordered.Ascending);
         }
@@ -69,31 +69,31 @@ namespace ConNuoc.Tests
         [Test]
         public void SecondChapter_GetsHarderInOrder_AndSuperHardLevelsNeedAtLeast40Beats()
         {
-            string[] order = { "08_loi_di_hoa_kenh", "09_giu_nuoc_cho_trieu", "10_mot_cong_hai_lan", "11_ba_cua_cong", "12_hai_dang_cuoi" };
+            string[] order = { "8", "9", "10", "11", "12" };
             Assert.That(order.Select(id => Load(id).Par).ToArray(), Is.Ordered.Ascending);
-            Assert.That(Load("11_ba_cua_cong").Par, Is.GreaterThanOrEqualTo(40));
-            Assert.That(Load("12_hai_dang_cuoi").Par, Is.GreaterThanOrEqualTo(40));
+            Assert.That(Load("11").Par, Is.GreaterThanOrEqualTo(40));
+            Assert.That(Load("12").Par, Is.GreaterThanOrEqualTo(40));
         }
 
         /// <summary>Removing this object must make the level unsolvable, or cost more than the 2-star slack.</summary>
-        [TestCase("08_loi_di_hoa_kenh", "raft")]
-        [TestCase("08_loi_di_hoa_kenh", "gate 3,2")]
-        [TestCase("09_giu_nuoc_cho_trieu", "raft")]
-        [TestCase("09_giu_nuoc_cho_trieu", "gate 0,1")]
-        [TestCase("09_giu_nuoc_cho_trieu", "gate 3,5")]
-        [TestCase("10_mot_cong_hai_lan", "raft")]
-        [TestCase("10_mot_cong_hai_lan", "gate 0,1")]
-        [TestCase("10_mot_cong_hai_lan", "gate 0,2")]
-        [TestCase("11_ba_cua_cong", "raft")]
-        [TestCase("11_ba_cua_cong", "gate 0,1")]
-        [TestCase("11_ba_cua_cong", "gate 6,1")]
-        [TestCase("11_ba_cua_cong", "gate 3,4")]
-        [TestCase("12_hai_dang_cuoi", "raft 1,0")]
-        [TestCase("12_hai_dang_cuoi", "raft 1,7")]
-        [TestCase("12_hai_dang_cuoi", "gate 0,1")]
-        [TestCase("12_hai_dang_cuoi", "gate 3,2")]
-        [TestCase("12_hai_dang_cuoi", "gate 2,6")]
-        [TestCase("12_hai_dang_cuoi", "gate 3,9")]
+        [TestCase("8", "raft")]
+        [TestCase("8", "gate 3,2")]
+        [TestCase("9", "raft")]
+        [TestCase("9", "gate 0,1")]
+        [TestCase("9", "gate 3,5")]
+        [TestCase("10", "raft")]
+        [TestCase("10", "gate 0,1")]
+        [TestCase("10", "gate 0,2")]
+        [TestCase("11", "raft")]
+        [TestCase("11", "gate 0,1")]
+        [TestCase("11", "gate 6,1")]
+        [TestCase("11", "gate 3,4")]
+        [TestCase("12", "raft 1,0")]
+        [TestCase("12", "raft 1,7")]
+        [TestCase("12", "gate 0,1")]
+        [TestCase("12", "gate 3,2")]
+        [TestCase("12", "gate 2,6")]
+        [TestCase("12", "gate 3,9")]
         public void SecondChapter_EveryObjectMatters(string id, string objectLine)
         {
             int par = Load(id).Par;
@@ -105,14 +105,14 @@ namespace ConNuoc.Tests
         [Test]
         public void Level08_TheLeverIsPulledAtHighTide_SoTheWalkwayBecomesWater()
         {
-            var final = PlaySolution("08_loi_di_hoa_kenh");
+            var final = PlaySolution("8");
             Assert.That(final.ZoneLockLevels[0], Is.EqualTo(3));
         }
 
         [Test]
         public void Level10_TheSameZoneIsHeldHighForTheRaft_ThenLowForWalking()
         {
-            var level = Load("10_mot_cong_hai_lan");
+            var level = Load("10");
             int raftLegs = 0, walkSteps = 0;
             foreach (var step in SolutionSteps(level))
             {
@@ -126,7 +126,7 @@ namespace ConNuoc.Tests
         [Test]
         public void Level12_ZoneCIsHighOnBothRaftsAndLowOnTheWalkway_ZoneDIsLowNearTheLighthouse()
         {
-            var level = Load("12_hai_dang_cuoi");
+            var level = Load("12");
             int raftLegs = 0, walkSteps = 0, finalWalk = 0;
             foreach (var step in SolutionSteps(level))
             {
@@ -182,35 +182,35 @@ namespace ConNuoc.Tests
         [Test]
         public void Intro_HasNoObjects()
         {
-            var level = Load("01_buoc_dau");
+            var level = Load("1");
             Assert.That(level.Rafts.Count + level.Gates.Count + level.Pearls.Count, Is.EqualTo(0));
         }
 
         [Test]
         public void RaftLevel_CannotBeWonWithoutTheRaft()
         {
-            Assert.That(Solver.Solve(Without("05_be_tre", "raft")).Solved, Is.False);
+            Assert.That(Solver.Solve(Without("5", "raft")).Solved, Is.False);
         }
 
         [TestCase("gate 1,2", "zone A")]
         [TestCase("gate 6,1", "zone B")]
         public void GateLevel_NeedsBothGates(string gateLine, string zoneLine)
         {
-            Assert.That(Solver.Solve(Without("06_cua_cong", gateLine, zoneLine)).Solved, Is.False);
+            Assert.That(Solver.Solve(Without("6", gateLine, zoneLine)).Solved, Is.False);
         }
 
         [Test]
         public void ComboLevel_NeedsTheRaftAndTheWalkingGate()
         {
-            Assert.That(Solver.Solve(Without("07_nuoc_cao_be_xa", "raft")).Solved, Is.False);
-            Assert.That(Solver.Solve(Without("07_nuoc_cao_be_xa", "gate 1,2", "zone A")).Solved, Is.False);
+            Assert.That(Solver.Solve(Without("7", "raft")).Solved, Is.False);
+            Assert.That(Solver.Solve(Without("7", "gate 1,2", "zone A")).Solved, Is.False);
         }
 
         [Test]
         public void ComboLevel_LockingTheRaftZoneHigh_IsNeededForTwoStars()
         {
-            var level = Load("07_nuoc_cao_be_xa");
-            int withoutGateB = Par(Without("07_nuoc_cao_be_xa", "gate 5,2", "zone B"));
+            var level = Load("7");
+            int withoutGateB = Par(Without("7", "gate 5,2", "zone B"));
             Assert.That(withoutGateB, Is.GreaterThan(level.Par + StarRating.TwoStarSlack),
                 "skipping gate B must cost more than the 2-star slack");
         }
@@ -218,7 +218,7 @@ namespace ConNuoc.Tests
         [Test]
         public void ComboLevel_TheSolutionLocksZoneBAtHighTide()
         {
-            var level = Load("07_nuoc_cao_be_xa");
+            var level = Load("7");
             var state = GameState.Initial(level);
             foreach (var action in Solver.Solve(level).Solution) state = TideRules.Step(state, level, action).Next;
             Assert.That(state.Won, Is.True);

@@ -15,8 +15,15 @@ namespace ConNuoc.Game
         [SerializeField] Transform objectsRoot;
         [Tooltip("Layer of the ground blocks; raycasts for touches only hit it (step 6.1).")]
         [SerializeField] LayerMask boardLayer;
+        [Tooltip("For the preview marker's height: it rests on the water when the tile is flooded.")]
+        [SerializeField] WaterView water;
+
+        /// <summary>Markers float this far above the ground or water surface.</summary>
+        public const float MarkerLift = 0.01f;
+        const float RayLength = 1000f;
 
         // ---- State ----
+        GameObject previewMarker;
         public LevelData Level { get; private set; }
         public BoardStyle Style => style;
         public BoardMetrics Metrics => style.metrics;
@@ -39,6 +46,7 @@ namespace ConNuoc.Game
             Level = level;
             Clear(groundRoot);
             Clear(objectsRoot);
+            previewMarker = null;
             for (int y = 0; y < level.Height; y++)
             for (int x = 0; x < level.Width; x++)
                 SpawnBlock(new GridPos(x, y));
@@ -53,16 +61,40 @@ namespace ConNuoc.Game
         public Vector3 TopOf(GridPos tile) =>
             transform.TransformPoint(Metrics.CellCenter(tile) + Vector3.up * Metrics.BlockTopY(Level, tile));
 
+        /// <summary>The tile whose block is under the finger: the one the player sees (§7.6). Water has no collider.</summary>
         public bool TryScreenToTile(Vector2 screenPosition, Camera camera, out GridPos tile)
         {
-            tile = default; // TODO 6.1: Physics.Raycast on boardLayer → TileBlock
-            return false;
+            tile = default;
+            if (Level == null || camera == null) return false;
+            var ray = camera.ScreenPointToRay(screenPosition);
+            if (!Physics.Raycast(ray, out var hit, RayLength, boardLayer, QueryTriggerInteraction.Ignore)) return false;
+            var block = hit.collider.GetComponentInParent<TileBlock>();
+            if (block == null) return false;
+            tile = block.Tile;
+            return true;
+        }
+
+        /// <summary>Highest visible surface on a tile right now: its block top, or the water over it.</summary>
+        public float SurfaceYAt(GridPos tile)
+        {
+            float top = TopOf(tile).y;
+            return water != null ? Mathf.Max(top, water.SurfaceYAt(tile)) : top;
         }
 
         public void ShowGates(GameState state) { }   // TODO 7.1
         public void ShowPearls(GameState state) { }  // TODO 8.1
-        public void ShowPreview(GridPos tile) { }    // TODO 6.2
-        public void HidePreview() { }                // TODO 6.2
+
+        public void ShowPreview(GridPos tile)
+        {
+            if (previewMarker == null) previewMarker = Markers.Spawn(style.previewMarkerPrefab, objectsRoot, "Preview", Markers.PreviewColor);
+            previewMarker.transform.position = CenterOf(tile) + Vector3.up * (SurfaceYAt(tile) - transform.position.y + MarkerLift);
+            previewMarker.SetActive(true);
+        }
+
+        public void HidePreview()
+        {
+            if (previewMarker != null) previewMarker.SetActive(false);
+        }
 
         // ---- Helpers ----
         void SpawnBlock(GridPos tile)

@@ -204,15 +204,15 @@ namespace ConNuoc.Tests
         {
             string path = Path.Combine(folder, ProgressStore.FileName);
             var data = new ProgressData();
-            data.RecordWin("04_hai_loi", 10, 9, new[] { true, false, true });
+            data.RecordWin("4", 10, 9, new[] { true, false, true });
             data.settings.haptics = false;
             ProgressStore.Save(data, path);
             ProgressStore.Save(data, path); // second save goes through the replace path
 
             var loaded = ProgressStore.Load(path);
-            Assert.That(loaded.IsCleared("04_hai_loi"), Is.True);
-            Assert.That(loaded.StarsFor("04_hai_loi"), Is.EqualTo(2));
-            Assert.That(loaded.Find("04_hai_loi").pearls, Is.EquivalentTo(new[] { 0, 2 }));
+            Assert.That(loaded.IsCleared("4"), Is.True);
+            Assert.That(loaded.StarsFor("4"), Is.EqualTo(2));
+            Assert.That(loaded.Find("4").pearls, Is.EquivalentTo(new[] { 0, 2 }));
             Assert.That(loaded.settings.haptics, Is.False);
             Assert.That(File.Exists(path + ".tmp"), Is.False);
         }

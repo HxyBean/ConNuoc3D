@@ -10,7 +10,7 @@ namespace ConNuoc.Tests
     public class WaterViewTests
     {
         static LevelData Level06() =>
-            LevelParser.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Levels/06_cua_cong.txt").text, "06_cua_cong");
+            LevelParser.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Levels/6.txt").text, "6");
 
         static GridPos P(int x, int y) => new GridPos(x, y);
 

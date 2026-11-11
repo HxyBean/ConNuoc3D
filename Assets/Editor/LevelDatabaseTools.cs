@@ -8,7 +8,7 @@ namespace ConNuoc.EditorTools
 {
     /// <summary>
     /// Keeps Assets/Data/LevelDatabase.asset in step with the level files, without rebuilding any scene:
-    /// regular levels are Assets/Levels/*.txt, bonus levels Assets/Levels/Bonus/*.txt, sorted by file name.
+    /// regular levels are Assets/Levels/*.txt, bonus levels Assets/Levels/Bonus/*.txt, in natural file-name order.
     /// Runs by itself whenever a level file is added, removed, renamed or moved.
     /// </summary>
     public static class LevelDatabaseTools
@@ -54,10 +54,17 @@ namespace ConNuoc.EditorTools
             return AssetDatabase.FindAssets("t:TextAsset", new[] { folder })
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .Where(p => p.EndsWith(".txt") && Path.GetDirectoryName(p).Replace(Path.DirectorySeparatorChar, '/') == folder)
-                .OrderBy(p => Path.GetFileName(p))
+                .OrderBy(p => SortKey(Path.GetFileNameWithoutExtension(p)), System.StringComparer.Ordinal)
                 .Select(AssetDatabase.LoadAssetAtPath<TextAsset>)
                 .ToArray();
         }
+
+        /// <summary>
+        /// Natural order: numbers compare by value, so "4" comes before "10" (the owner renamed the level
+        /// files to 1.txt, 4.txt … 12.txt on 2026-11-12; plain name order would give 1, 10, 11, 12, 4 …).
+        /// </summary>
+        public static string SortKey(string fileName) =>
+            System.Text.RegularExpressions.Regex.Replace(fileName, @"\d+", m => m.Value.PadLeft(6, '0'));
 
         public static bool IsLevelFile(string path) =>
             path.EndsWith(".txt") && path.Replace('\\', '/').StartsWith(LevelsFolder + "/");

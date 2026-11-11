@@ -12,8 +12,8 @@ namespace ConNuoc.Game
     {
         // ---- Inspector ----
         [SerializeField] LevelDatabase database;
-        [Tooltip("Level file name without .txt, e.g. 04_hai_loi or 12_hai_dang_cuoi.")]
-        [SerializeField] string levelId = "04_hai_loi";
+        [Tooltip("Level file name without .txt, e.g. 4 or 12.")]
+        [SerializeField] string levelId = "4";
         [SerializeField] BoardView board;
         [SerializeField] WaterView water;
         [SerializeField] RaftView rafts;

@@ -9,14 +9,14 @@ namespace ConNuoc.Tests
     /// <summary>Level fixtures and small helpers shared by the EditMode tests.</summary>
     static class TestLevels
     {
-        public const string Level04Path = "Assets/Levels/04_hai_loi.txt";
+        public const string Level04Path = "Assets/Levels/4.txt";
 
         /// <summary>The real Level 04 file from the project, so the tests also guard the data.</summary>
         public static LevelData Level04()
         {
             var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(Level04Path);
             Assert.That(asset, Is.Not.Null, $"Missing {Level04Path}");
-            return LevelParser.Parse(asset.text, "04_hai_loi");
+            return LevelParser.Parse(asset.text, "4");
         }
 
         /// <summary>A tiny level from grid rows, e.g. Grid("0 up", "S 1 H").</summary>
