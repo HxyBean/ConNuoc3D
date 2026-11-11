@@ -79,6 +79,36 @@
 - Default materials: h0 `3B2E22`, h1 `7A6445`, h2 `C9AE73`, h3 `A6D86A`, h4 `E0E0E0`, wall `1E1E24`,
   raft `E3B341`, water `2F7FD0` (transparent). Light rotation (50, 30, 0), soft shadows.
 - EditMode: 277/277 green (266 carried over + 11 BoardMetricsTests).
+
+### Stage 3: water
+
+- `WaterView`: body 0 = shared tide, body `z + 1` = zone `z` (file order); one `WaterCell` per non-wall
+  tile, scaled from Y = 0 to the body's surface. Each body's level comes from
+  `TideRules.WaterLevelAt` on one of its tiles (the view never works out locks itself). Rise/fall is a
+  SmoothStep over `RiseSeconds = 0.2` in unscaled time; `Show` restarts from the current height, so a
+  new turn mid-animation never jumps. `SurfaceYAt` on a wall returns the wall top.
+- **Ground blocks touch (width 1)** — owner, 2026-11-12: the 0.98 gaps showed water between blocks.
+  Water cells are 1.002 wide instead (`WaterView.CellWidth`), so a cell's sides never lie in the plane
+  of the block inside it (that caused z-fighting); the 0.001 overlap between neighbouring cells is far
+  below a pixel.
+- **Decorative wall ring** (owner, 2026-11-12): every level is surrounded by `BoardStyle.ringTiles`
+  (default 1) rows of wall blocks *outside* the grid, so levels without a `#` border (e.g. 12) still sit
+  in rock. View only: no collider, no TileBlock, not part of `LevelData`, not in `WorldBounds`, so the
+  camera still fits the grid (tiles stay ≥ 48 dp) and the ring may be cut by the screen edge. Ring
+  heights follow the same wall rule (`WallTopY` also works off the grid): tall where nothing is behind,
+  rock height in front of open ground. Level files are unchanged; rules unchanged.
+- **Camera pitch changed to 50°** (owner, 2026-11-12, after seeing the water; replaces 66.5°). Trade-off
+  to watch: at 50° a block 1 unit taller hides `cot 50° ≈ 84 %` of the tile behind (h4 rock before h0;
+  a 1.45 wall before h0 hides all of it), and a tile is only `sin 50° ≈ 0.77` as tall as wide on screen
+  (a 54 dp wide tile ≈ 41 dp tall, under the 48 dp touch target vertically). Heights read better, rows
+  behind tall blocks read worse; revisit at stage 6 (touch) and 11 (tall levels).
+- Level 12 was briefly edited by hand (a row removed, which shifted every object line below it and put
+  a lever on a wall); restored to the committed version at the owner's request.
+  Known placeholder limit: inner faces between neighbouring transparent water cells can show as faint
+  seams; a single mesh per body or the water shader (step 12.2) removes them.
+- Sandbox keys (Input System): Space = Wait (animated), Z = Undo, R = Reset (instant, §9); each logs
+  `beat n: water w, next rises/falls`. Arrows/WASD come with PlayerView (4.1).
+- Swept-turn water (step 0.5 decision a) is not in WaterView yet: it needs the swept animation (4.1/6.1).
 # Con Nuoc — implementation notes
 
 Short log of decisions and rule interpretations. The rules themselves live in

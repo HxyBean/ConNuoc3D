@@ -1,5 +1,6 @@
 using ConNuoc.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace ConNuoc.Game
 {
@@ -15,7 +16,7 @@ namespace ConNuoc.Game
         [SerializeField] string levelId = "04_hai_loi";
         [SerializeField] BoardView board;
         // Uncommented when the view exists:
-        // [SerializeField] WaterView water;     // step 3.2
+        [SerializeField] WaterView water;
         // [SerializeField] PlayerView player;   // step 4.1
         // [SerializeField] RaftView rafts;      // step 4.2
 
@@ -25,7 +26,16 @@ namespace ConNuoc.Game
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start() => Load(levelId);
 
-        // Update removed until step 3.2 (Space = Wait) and 4.1 (arrows/WASD = Move, Z = Undo, R = Reset).
+        // Update is called once per frame
+        void Update()
+        {
+            var keys = Keyboard.current;
+            if (session == null || keys == null) return;
+            if (keys.spaceKey.wasPressedThisFrame) Play(GameAction.Wait, animate: true);
+            else if (keys.zKey.wasPressedThisFrame) Play(GameAction.Undo, animate: false);
+            else if (keys.rKey.wasPressedThisFrame) Play(GameAction.Reset, animate: false);
+            // TODO 4.1: arrows / WASD = Move
+        }
 
         // ---- Public API ----
 
@@ -47,6 +57,23 @@ namespace ConNuoc.Game
             }
             session = new LevelSession(database.Load(index));
             board.Build(session.Level);
+            water.Build(session.Level);
+            water.Show(session.State, animate: false);
+            LogBeat();
+        }
+
+        /// <summary>Undo / Reset jump straight to the result (§9), turns animate.</summary>
+        void Play(GameAction action, bool animate)
+        {
+            session.Apply(action);
+            water.Show(session.State, animate);
+            LogBeat();
+        }
+
+        void LogBeat()
+        {
+            var tide = session.State.Tide;
+            Debug.Log($"[Sandbox] beat {session.State.Steps}: water {tide.Level}, next {(tide.Rising ? "rises" : "falls")}");
         }
     }
 }

@@ -14,8 +14,8 @@ namespace ConNuoc.Game
         const float Clearance = 10f; // distance kept between the camera and the nearest board corner
 
         // ---- Inspector ----
-        [Tooltip("Owner's tuned value 66.5 (NOTES.md, step 2.5); still tunable.")]
-        [SerializeField, Range(45f, 80f)] float pitch = 66.5f;
+        [Tooltip("Owner's chosen value 50 (NOTES.md, stage 3); still tunable.")]
+        [SerializeField, Range(45f, 80f)] float pitch = 50f;
         [SerializeField] BoardView board;
         [Tooltip("Empty = whole safe area. (Fitting into the HUD's BoardArea comes at step 5.3.)")]
         [SerializeField] RectTransform boardArea;

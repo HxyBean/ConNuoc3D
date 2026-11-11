@@ -84,6 +84,19 @@ namespace ConNuoc.Tests
         }
 
         [Test]
+        public void RingOutsideTheGrid_FrontRowStaysLow_InFrontOfOpenTiles()
+        {
+            // Level 12 has no border: its last row (y = 10) is open ground, so the ring in front of it
+            // must not stand taller than rock and hide that row's water.
+            var level = LevelParser.Parse(UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.TextAsset>(
+                "Assets/Levels/12_hai_dang_cuoi.txt").text, "12_hai_dang_cuoi");
+            float rock = metrics.TopY(LevelData.RockHeight);
+            Assert.AreEqual(rock, metrics.WallTopY(level, new GridPos(0, level.Height)), Tolerance, "front ring before H");
+            Assert.Greater(metrics.WallTopY(level, new GridPos(3, -1)), rock, "back ring: nothing behind");
+            Assert.Greater(metrics.WallTopY(level, new GridPos(-1, 5)), rock, "side ring: off the grid behind it");
+        }
+
+        [Test]
         public void BlockTopY_UsesWallHeightForWalls_AndTileHeightOtherwise()
         {
             var level = Level04();

@@ -18,6 +18,8 @@ namespace ConNuoc.Game
         public Material[] groundMaterials = new Material[GroundLevels];
         public Material wallMaterial;
         public GameObject blockPrefab;
+        [Tooltip("Decorative wall ring around the grid, in tiles (0 = none). Outside the rules and the camera fit.")]
+        [Range(0, 3)] public int ringTiles = 1;
         [Tooltip("Optional: own model per height 0..4; empty = blockPrefab + material.")]
         public GameObject[] groundPrefabOverrides = new GameObject[GroundLevels];
 

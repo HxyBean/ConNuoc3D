@@ -42,6 +42,7 @@ namespace ConNuoc.Game
             for (int y = 0; y < level.Height; y++)
             for (int x = 0; x < level.Width; x++)
                 SpawnBlock(new GridPos(x, y));
+            SpawnRing();
             SpawnLighthouse();
             WorldBounds = ComputeBounds();
         }
@@ -77,6 +78,32 @@ namespace ConNuoc.Game
             }
             SetLayer(block);
             TileBlockOf(block).Init(tile);
+        }
+
+        /// <summary>
+        /// Decoration only (owner, NOTES.md stage 3): a ring of wall blocks outside the grid so every level
+        /// sits in rock. No collider, no TileBlock, not in WorldBounds: the camera still fits the grid.
+        /// </summary>
+        void SpawnRing()
+        {
+            int ring = style.ringTiles;
+            for (int y = -ring; y < Level.Height + ring; y++)
+            for (int x = -ring; x < Level.Width + ring; x++)
+            {
+                var tile = new GridPos(x, y);
+                if (!Level.InBounds(tile)) SpawnRingBlock(tile);
+            }
+        }
+
+        void SpawnRingBlock(GridPos tile)
+        {
+            var block = Instantiate(style.blockPrefab, groundRoot);
+            block.name = $"Ring {tile.X},{tile.Y}";
+            block.transform.localPosition = Metrics.CellCenter(tile);
+            block.transform.localScale = new Vector3(1f, Metrics.WallTopY(Level, tile), 1f);
+            Paint(block, style.wallMaterial);
+            foreach (var collider in block.GetComponentsInChildren<Collider>()) Destroy(collider);
+            if (block.TryGetComponent<TileBlock>(out var tileBlock)) Destroy(tileBlock);
         }
 
         void SpawnLighthouse()

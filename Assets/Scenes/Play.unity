@@ -286,6 +286,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 435587066}
+  - component: {fileID: 435587067}
   m_Layer: 0
   m_Name: Water
   m_TagString: Untagged
@@ -308,6 +309,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 720428758}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &435587067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 435587065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd59ffba04ec2c844aff22d2ae33b9af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ConNuoc.Game::ConNuoc.Game.WaterView
+  board: {fileID: 720428757}
 --- !u!1 &720428756
 GameObject:
   m_ObjectHideFlags: 0
@@ -531,7 +545,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd63c60b070e34743832d8855f7d9330, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ConNuoc.Game::ConNuoc.Game.CameraFitter
-  pitch: 60
+  pitch: 50
   board: {fileID: 720428757}
   boardArea: {fileID: 0}
 --- !u!114 &1226436661
@@ -641,6 +655,7 @@ MonoBehaviour:
   database: {fileID: 11400000, guid: ae934360d236f394b9d8af0b72122389, type: 2}
   levelId: 04_hai_loi
   board: {fileID: 720428757}
+  water: {fileID: 435587067}
 --- !u!4 &2007341598
 Transform:
   m_ObjectHideFlags: 0
