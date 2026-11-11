@@ -1,6 +1,6 @@
 name: Bè tre
 phase: 1 up
-par: 11
+par: 10
 grid:
 # # # # # # #
 # S 0 0 1 0 #

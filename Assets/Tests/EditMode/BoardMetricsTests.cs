@@ -41,34 +41,38 @@ namespace ConNuoc.Tests
         // ---- rafts (§7.3) ----
 
         [Test]
-        public void GroundedRaftOnJustFloodedTile_DeckStaysAboveWater()
+        public void FloatingRaftOnJustFloodedTile_HasWaterUnderIt()
         {
+            // Owner decision 2026-11-12: water = h floats the raft, with only G of water above the tile top.
             for (int h = 0; h <= 3; h++)
-                Assert.Greater(metrics.RaftDeckY(h, h), metrics.WaterY(h), $"h{h} w{h}");
+                Assert.Greater(metrics.RaftBottomY(h, h), metrics.TopY(h), $"h{h} w{h}");
         }
 
         [Test]
         public void GroundedRaft_RestsOnTheTileTop()
         {
-            for (int h = 0; h <= 3; h++)
-            for (int w = 0; w <= h; w++)
+            for (int h = 1; h <= 3; h++)
+            for (int w = 0; w < h; w++)
                 Assert.AreEqual(metrics.TopY(h), metrics.RaftBottomY(h, w), Tolerance, $"h{h} w{w}");
         }
 
         [Test]
-        public void FloatingRaft_HasWaterUnderIt()
+        public void FloatingRaft_HasWaterUnderIt_AndItsDeckAboveWater()
         {
-            for (int h = 0; h <= 2; h++)
-            for (int w = h + 1; w <= 3; w++)
+            for (int h = 0; h <= 3; h++)
+            for (int w = h; w <= 3; w++)
+            {
                 Assert.Greater(metrics.RaftBottomY(h, w), metrics.TopY(h), $"h{h} w{w}");
+                Assert.Greater(metrics.RaftDeckY(h, w), metrics.WaterY(w), $"h{h} w{w}");
+            }
         }
 
         [Test]
-        public void ThinRaftOnTinySteps_IsReportedInvalid()
+        public void DeepDraftOnTinySteps_IsReportedInvalid()
         {
-            var thin = new BoardMetrics { step = 0.1f, raftThickness = 0.04f };
-            Assert.IsFalse(thin.IsValid(out _));
-            Assert.LessOrEqual(thin.RaftDeckY(1, 1), thin.WaterY(1), "with these numbers a grounded raft sinks");
+            var deep = new BoardMetrics { step = 0.1f, raftDraft = 0.08f };
+            Assert.IsFalse(deep.IsValid(out _));
+            Assert.LessOrEqual(deep.RaftBottomY(1, 1), deep.TopY(1), "with these numbers the raft sinks into its tile");
         }
 
         // ---- walls (NOTES.md, step 0.5) ----

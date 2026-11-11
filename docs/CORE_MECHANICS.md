@@ -50,8 +50,8 @@
 ## 6. Bè tre (Raft)
 
 - Bè nằm trên một ô có độ cao `h`.
-- **Nổi** khi mực nước tại ô đó `> h`; **mắc cạn** khi `≤ h`.
-- Mây bước vào ô có bè (nổi hoặc mắc cạn) → đứng trên bè. Bè mắc cạn được coi như một bậc có độ cao `h + 1` (luôn đứng được miễn là ô bên dưới không phải `#`).
+- **Nổi** khi mực nước tại ô đó `≥ h` (ô của bè đang ngập); **mắc cạn** khi `< h` (ô khô). *(Đổi ngày 2026-11-12, trước đây là `> h` / `≤ h`; xem NOTES.md.)* Hệ quả: bè luôn đi được giữa các ô h0 liền nhau, vì ô h0 luôn ngập.
+- Mây bước vào ô có bè (nổi hoặc mắc cạn) → đứng trên bè. Bè mắc cạn (chỉ xảy ra trên ô khô) được coi như một bậc có độ cao `h + 1` (luôn đứng được miễn là ô bên dưới không phải `#`).
 - Khi Mây đang trên bè **nổi** và đi sang ô **ngập** → bè đi theo.
 - Bè không bao giờ vào ô khô. Nếu Mây đi sang ô khô → Mây xuống bè, bè ở lại.
 - Bè mắc cạn không di chuyển; Mây đi khỏi nó như đi khỏi một ô bình thường.

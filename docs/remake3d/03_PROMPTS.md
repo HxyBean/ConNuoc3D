@@ -117,7 +117,7 @@ Bước 2.1. Tôi đã tạo Assets/Scripts/Game/BoardMetrics.cs từ template (
 - Hàm thuần: CellCenter(GridPos) → Vector3 (x, 0, -y); TopY(height); WallTopY(LevelData, GridPos) (cao B + WallSteps·S khi ô ngay sau, hàng y − 1, là tường hoặc ngoài lưới; ngược lại bằng TopY(4); NOTES.md bước 0.5);
   WaterY(waterLevel); RaftBottomY(tileHeight, waterLevel) (nổi: WaterY - RaftDraft; cạn: TopY);
   RaftDeckY(...); StandY(LevelData, GameState, GridPos) (mặt bè nếu có bè, ngược lại mặt ô);
-  IsValid(out string reason) kiểm tra RaftThickness > Gap và Step > 0.
+  IsValid(out string reason) kiểm tra RaftDraft < Gap, RaftThickness > RaftDraft và Step > 0.
 - Dùng TideRules.WaterLevelAt và TideRules.IsRaftFloating, không tự tính luật.
 Để TÔI viết BoardMetricsTests (Assets/Tests/EditMode): bạn chỉ liệt kê các test nên có và một test
 mẫu ngắn nhất làm ví dụ. Xem lại khi tôi viết xong.

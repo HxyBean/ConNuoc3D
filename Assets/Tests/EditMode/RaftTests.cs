@@ -20,14 +20,17 @@ namespace ConNuoc.Tests
 
         // ---- floating vs grounded ----
 
-        [TestCase(0, 0, false)]
-        [TestCase(1, 1, false)] // water equal to the tile height: still grounded
+        // Owner decision 2026-11-12: a raft floats whenever its tile is flooded (water >= h), see NOTES.md.
+        [TestCase(0, 0, true)]  // a height-0 tile is always flooded: its raft always floats
+        [TestCase(1, 1, true)]  // water equal to the tile height: flooded, so floating
+        [TestCase(3, 3, true)]
         [TestCase(1, 2, true)]
-        [TestCase(0, 1, true)]
-        [TestCase(3, 3, false)]
-        public void Raft_FloatsOnlyWhenWaterIsAboveTileHeight(int height, int water, bool floating)
+        [TestCase(1, 0, false)] // dry tile: grounded
+        [TestCase(3, 2, false)]
+        public void Raft_FloatsExactlyWhenItsTileIsFlooded(int height, int water, bool floating)
         {
             Assert.That(TideRules.IsRaftFloating(height, water), Is.EqualTo(floating));
+            Assert.That(TideRules.IsRaftFloating(height, water), Is.EqualTo(!TideRules.IsDry(height, water)));
         }
 
         [Test]
@@ -41,8 +44,8 @@ namespace ConNuoc.Tests
                 session.Apply(W);
                 seen.Add(TideRules.IsRaftFloating(session.State, level, 0));
             }
-            // water 0, 1, 2, 3, 2, 1 over a height-1 tile
-            Assert.That(seen, Is.EqualTo(new[] { false, false, true, true, true, false }));
+            // water 0, 1, 2, 3, 2, 1 over a height-1 tile: grounded only while the tile is dry (water 0)
+            Assert.That(seen, Is.EqualTo(new[] { false, true, true, true, true, true }));
         }
 
         [Test]
@@ -50,7 +53,7 @@ namespace ConNuoc.Tests
         {
             var level = RaftLevel("0 up", "S 1 H", "raft 1,0");
             var floating = TideForecast.RaftFloatingAt(GameState.Initial(level), level, P(1, 0));
-            Assert.That(floating, Is.EqualTo(new[] { false, false, true, true, true, false, false }));
+            Assert.That(floating, Is.EqualTo(new[] { false, true, true, true, true, true, false }));
         }
 
         // ---- riding across flooded tiles ----
@@ -138,17 +141,60 @@ namespace ConNuoc.Tests
             Assert.That(session.State.Rafts[0], Is.EqualTo(P(2, 0)), "a grounded raft stays put");
         }
 
+        // ---- water equal to the tile height (owner decision 2026-11-12) ----
+
+        [Test]
+        public void RaftOnAJustFloodedTile_Floats_AndCarriesMayToAnotherJustFloodedTile()
+        {
+            // Water 1 rising: Mây steps on the raft (water 2). The height-2 raft tile is just flooded: floating.
+            // Next move: the other height-2 tile is just flooded too, so the raft carries her (water 3).
+            var level = RaftLevel("1 up", "S 2 2 H", "raft 1,0");
+            var session = Play(level, R);
+            Assert.That(TideRules.IsRaftFloating(session.State, level, 0), Is.True, "water 2 on a height-2 tile");
+
+            var result = session.Apply(R);
+            Assert.That(result.Outcome, Is.EqualTo(TurnOutcome.Moved));
+            Assert.That(result.Next.Rafts[0], Is.EqualTo(P(2, 0)));
+        }
+
+        [Test]
+        public void RaftBetweenHeight0Tiles_AlwaysMoves_EvenAtLowTide()
+        {
+            // The owner's case: raft on h0, h0 to the right, water 0. The raft follows, then the water is 1.
+            var level = RaftLevel("1 down", "S 0 0 H", "raft 1,0");
+            var session = Play(level, R);
+            Assert.That(session.State.Tide.Level, Is.EqualTo(0));
+
+            var result = session.Apply(R);
+            Assert.That(result.Outcome, Is.EqualTo(TurnOutcome.Moved));
+            Assert.That(result.Next.Rafts[0], Is.EqualTo(P(2, 0)));
+            Assert.That(result.Next.Tide.Level, Is.EqualTo(1));
+        }
+
+        [TestCase("1 down")] // water 1 falling to 0
+        [TestCase("1 up")]   // water 1 rising to 2
+        public void RaftFromHeight1ToHeight0_AtWater1_Moves(string phase)
+        {
+            // Mây already stands on the raft when the water is 1 (she starts there: S is rock, so step on first).
+            var level = RaftLevel(phase == "1 down" ? "2 down" : "0 up", "S 1 0 H", "raft 1,0");
+            var session = Play(level, R);
+            Assert.That(session.State.Tide.Level, Is.EqualTo(1));
+
+            var result = session.Apply(R);
+            Assert.That(result.Outcome, Is.EqualTo(TurnOutcome.Moved));
+            Assert.That(result.Next.Rafts[0], Is.EqualTo(P(2, 0)));
+        }
+
         // ---- grounded raft = a step of height h + 1 ----
 
         [Test]
-        public void GroundedRaft_IsSafe_WhenItsTileIsFlooded()
+        public void GroundedRaft_OnADryTile_IsSafe()
         {
-            // Mây arrives with the water at 2 on a height-2 tile: the tile is flooded, the raft is grounded.
-            var level = RaftLevel("1 up", "S 2 H", "raft 1,0");
+            // Water 2 falling: Mây steps on the raft of a height-2 tile and the water drops to 1: dry tile, grounded.
+            var level = RaftLevel("2 down", "S 2 H", "raft 1,0");
             var result = new LevelSession(level).Apply(R);
 
             Assert.That(result.Outcome, Is.EqualTo(TurnOutcome.Moved));
-            Assert.That(TideRules.IsDry(result.Next, level, P(1, 0)), Is.False, "tile is flooded");
             Assert.That(TideRules.IsRaftFloating(result.Next, level, 0), Is.False, "raft is grounded");
             Assert.That(TideRules.IsDry(level.HeightAt(P(1, 0)) + 1, result.Next.Tide.Level), Is.True,
                 "as a step of height h + 1 it is dry");
@@ -163,8 +209,9 @@ namespace ConNuoc.Tests
         [Test]
         public void GroundedRaft_DoesNotMove_MayLeavesItLikeANormalTile()
         {
-            // Raft on a height-1 tile at water 1 is grounded; stepping onto the flooded height-0 tile sweeps Mây.
-            var level = RaftLevel("0 up", "S 1 0 H", "raft 1,0");
+            // Raft on a height-3 tile at water 2 is grounded; stepping onto the height-0 tile (still flooded after
+            // the water falls to 1) sweeps Mây.
+            var level = RaftLevel("3 down", "S 3 0 H", "raft 1,0");
             var session = Play(level, R);
             Assert.That(TideRules.IsRaftFloating(session.State, level, 0), Is.False);
 

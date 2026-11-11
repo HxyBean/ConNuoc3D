@@ -43,7 +43,7 @@ namespace ConNuoc.Tests
 
         [TestCase("01_buoc_dau", 7)]
         [TestCase("04_hai_loi", 9)]
-        [TestCase("05_be_tre", 11)]
+        [TestCase("05_be_tre", 10)] // was 11 before the raft rule change (NOTES.md)
         [TestCase("06_cua_cong", 16)]
         [TestCase("07_nuoc_cao_be_xa", 19)]
         [TestCase("08_loi_di_hoa_kenh", 12)]

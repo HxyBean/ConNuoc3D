@@ -68,8 +68,9 @@
 | Tường `#` | Tính là "khô" (không bao giờ ngập) nhưng không bao giờ đi vào được. |
 | Sau khi thắng | `TideRules` bỏ qua mọi hành động. |
 | Bè gặp bè | Mây trên bè nổi đi sang ô ngập đã có bè khác → Mây bước sang bè kia, bè cũ ở lại. Hợp lệ, tốn 1 nhịp. |
+| Bè nổi khi nào | **Nổi khi nước tại ô ≥ h** (ô của bè đang ngập), mắc cạn khi nước < h (ô khô). Đổi ngày 2026-11-12 (trước là > h). Bè đi được giữa các ô ngập liền nhau, kể cả ô có nước đúng bằng độ cao (vd. h0 lúc nước 0). |
 | Bè khi Chờ | Chờ không bao giờ làm bè di chuyển. Bè mắc cạn không bao giờ di chuyển. |
-| Đứng trên bè | Luôn an toàn. Bè mắc cạn = bậc cao `h + 1`, luôn khô. |
+| Đứng trên bè | Luôn an toàn. Bè mắc cạn (trên ô khô) = bậc cao `h + 1`, luôn khô. |
 | Gạt cần | Là một Move về phía ô cần gạt. Mây không di chuyển, tốn 1 nhịp, không bao giờ bước vào ô cần gạt. Chạm vào ô cần gạt kề bên cũng là Move đó. |
 | Gạt lần 1 | Vùng khóa ở mức nước **lúc gạt** (trước khi nước đổi ở nhịp này). |
 | Gạt lần 2 | Vùng nhập lại nước chung **ngay trong nhịp đó** (sau lượt đã có mức chung mới). |
@@ -237,11 +238,12 @@ Vì mặt nước luôn nằm **giữa hai bậc**, nên:
 
 | Trạng thái (luật) | Đặt bè ở đâu | Nhìn thấy gì |
 |---|---|---|
-| **Nổi** (nước tại ô > h) | đáy bè cách mặt nước `RaftDraft` bên dưới; mặt bè = mặt nước + (`RaftThickness` − `RaftDraft`) | có **lớp nước dưới đáy bè**, bè nhấp nhô chậm |
-| **Mắc cạn** (nước ≤ h) | đáy bè **chạm mặt ô** | bè nằm sát đất, không nhấp nhô; nếu w = h thì nước chỉ liếm thành bè |
+| **Nổi** (nước tại ô ≥ h, ô ngập) | đáy bè cách mặt nước `RaftDraft` bên dưới; mặt bè = mặt nước + (`RaftThickness` − `RaftDraft`) | có **lớp nước dưới đáy bè**, bè nhấp nhô chậm |
+| **Mắc cạn** (nước < h, ô khô) | đáy bè **chạm mặt ô** | bè nằm trên ô khô, không nhấp nhô, mặt nước thấp hơn mặt ô |
 
-Mặc định `RaftThickness = 0,18`, `RaftDraft = 0,08`. Điều kiện để luôn đọc được: `RaftThickness > G`
-(bè mắc cạn ở ô vừa ngập vẫn nhô mặt khỏi nước). Test khóa luôn điều kiện này.
+Mặc định `RaftThickness = 0,18`, `RaftDraft = 0,08`. Điều kiện để luôn đọc được: `RaftDraft < G`
+(bè nổi trên ô vừa ngập, w = h, vẫn có lớp nước dưới đáy: đáy = mặt ô + G − RaftDraft = mặt ô + 0,045) và
+`RaftThickness > RaftDraft` (mặt bè luôn trên mặt nước). Test khóa các điều kiện này.
 
 Bè mắc cạn là "bậc h + 1" trong luật; trong hình mặt bè (`top + 0,18`) thấp hơn mặt ô h + 1 (`top + 0,25`) một chút, chấp nhận được.
 

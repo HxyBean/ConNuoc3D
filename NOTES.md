@@ -102,6 +102,56 @@
   a 1.45 wall before h0 hides all of it), and a tile is only `sin 50° ≈ 0.77` as tall as wide on screen
   (a 54 dp wide tile ≈ 41 dp tall, under the 48 dp touch target vertically). Heights read better, rows
   behind tall blocks read worse; revisit at stage 6 (touch) and 11 (tall levels).
+- EditMode before stage 4: 282 expected (281 last run + the ring test, not yet run when stage 3 was committed).
+
+### Stage 4: Mây and rafts in the Sandbox
+
+- `PlayerView` takes `GameState` (contract §6). Mây stands at `BoardMetrics.StandY`; whenever the latest
+  state has her on a raft she is **glued to that raft's deck** (`RaftView.DeckPoint`, live, bob
+  included): riding, waiting on a raft while the water moves, and idling all follow the raft exactly.
+  PlayerView runs in `LateUpdate` so it reads the raft after it moved that frame.
+  Move = hop along `hopCurve` with a `sin` lift of `hopHeight` (no lift when the tile does not change,
+  e.g. Wait); Bump / lever pull = 0.18 push and back in 0.12 s; Swept = lunge 55 % toward the tile,
+  sink to where she would stand there (under the surface), shake, back home, 0.3 s.
+- `RaftView`: raft bottom at `RaftBottomY` (floating: `RaftDraft` under the surface; grounded: on the
+  tile top), SmoothStep over `MoveSeconds` — the same 0.2 s and easing as the water, so a raft and its
+  water arrive together. Only floating rafts bob (`bobAmplitude` 0.02, `bobSeconds` 1.6); a grounded raft
+  is perfectly still, which is part of telling the two apart.
+- Sandbox now mirrors `GameController`'s turn flow with the real `TurnQueue` (1 queued Move/Wait,
+  Undo/Reset interrupt, swept locks input 0.3 s, water/rafts go to `Attempted` then back). Keys:
+  arrows/WASD move, Space wait, Z undo, R reset; every action logs beat, water and Mây's tile.
+- `BoardLookTests`: along every level's Solver solution Mây never stands below the water, floating rafts
+  have water under them, grounded rafts lie on their tile, decks stay above water; a swept turn does
+  look under water.
+
+### Stage 4: raft rule change (owner, 2026-11-12)
+
+- **A raft floats when the water at its tile is ≥ h, i.e. whenever its tile is flooded** (was: > h). It is
+  grounded only on a dry tile (water < h). Asked by the owner after playing the Sandbox: a raft on h0 next
+  to h0 at water 0 must move (h0 is always flooded), and h1 → h0 at water 1, rising or falling, must move.
+  Code: `TideRules.IsRaftFloating(h, w) => !IsDry(h, w)` (one line in Core, changed on explicit request).
+  CORE_MECHANICS §6 and 01_CAU_TRUC_GAME §2/§7.3 updated.
+- Unchanged: the raft follows only if floating *and* the target is flooded *and* free, judged before this
+  beat's water change; Wait never moves a raft; standing on a raft is always safe; grounded = step h + 1.
+- Look: a floating raft on a just-flooded tile (w = h) has only G (0.125) of water above the tile top, so
+  `BoardMetrics.IsValid` now requires `raftDraft < Gap` (default 0.08: 0.045 of water under the raft) and
+  `raftThickness > raftDraft`; the old `raftThickness > Gap` condition is gone (a grounded raft now always
+  sits on a dry tile, above the water).
+- **Levels re-checked with the new rule** (owner: "Claude sửa màn luôn"). A throwaway out-of-Unity runner
+  (Core compiled with Unity's own Roslyn + .NET 6, NUnit from the package cache, a tiny AssetDatabase shim)
+  ran the EditMode rule tests, and a search tool tried every start phase × every ±1 height change of one or
+  two tiles against a mirror of `LevelDesignTests`. With the new rule, 08, 09, 12 had a lever that was no
+  longer needed, 07 no longer needed gate B for two stars, 10/12 sailed with the zone at 2 instead of 3, and
+  11 dropped to par 36. Fixed with **one tile each, start phases unchanged, pars unchanged**:
+  07 (4,4) 2→3 · 08 (4,3) 2→3 · 09 (5,2) 1→2 · 10 (2,0) 2→3 · 11 (1,3) 2→3 · 12 (2,0) 2→3.
+  05 keeps its layout; its par becomes 10 (was 11). Every design check passes again
+  (each object needed, chapter order 7 · 9 · 10 · 16 · 19 and 12 · 22 · 33 · 40 · 42, 11 and 12 ≥ 40).
+- Rule tests rewritten for the new rule (RaftTests: floating table, tide switching, forecast, the owner's
+  three cases as new tests, grounded raft only on dry tiles); BoardMetricsTests follow the new look rules.
+- Not run outside Unity: HintPearlProgressTests, InputMappingTests, TurnQueueTests, WaterViewTests (they
+  need UnityEngine); their raft cases (pearl on a raft over h0, raft stranded behind S rock) do not depend on
+  the change. Unity's Test Runner is the final check.
+
 - Level 12 was briefly edited by hand (a row removed, which shifted every object line below it and put
   a lever on a wall); restored to the committed version at the owner's request.
   Known placeholder limit: inner faces between neighbouring transparent water cells can show as faint
@@ -210,6 +260,7 @@ so the settings are reproducible and reviewable in code:
   and then get swept; a tile that is flooded now but dries this beat takes the raft along, which
   then grounds there.
 - **Floating/grounded is derived**, not stored: floating ⇔ water at the raft's tile > its height.
+  *(Superseded 2026-11-12: floating ⇔ water ≥ height, see "3D remake / Stage 4: raft rule change".)*
   Step 4 therefore has nothing to update.
 - **Safety**: standing on any raft is safe (§4.5). A grounded raft acts as a step of height h + 1,
   which is always dry because grounded means water ≤ h.
@@ -293,9 +344,9 @@ Implementation notes:
 |---|---|---|---|---|
 | 01_buoc_dau | easy | tide + heights | 7 | climb while the tide rises, come down as it falls |
 | 04_hai_loi | easy+ | Wait | 9 | upper path impossible; one Wait before the height-2 tile |
-| 05_be_tre | medium | raft | 11 | ride a channel of h0/h1; the raft grounds at water 0, wait for it to float; step off onto dry land |
+| 05_be_tre | medium | raft | 10 | ride a channel of h0/h1 and step off onto dry land (par was 11 before the 2026-11-12 raft rule: the raft no longer grounds on h0 at water 0) |
 | 06_cua_cong | hard | gates | 16 | wait for low tide, lock zone A at 0, cross, lock zone B at 1 the moment you arrive |
-| 07_nuoc_cao_be_xa | super hard | raft + gates | 19 | lock zone A **low** to walk, lock the raft zone B **high** (3) so the raft floats over h2 |
+| 07_nuoc_cao_be_xa | super hard | raft + gates | 19 | lock zone A **low** to walk, lock the raft zone B **high** (3) so the raft floats over the canal's h3 (tile 4,4 raised 2→3 on 2026-11-12) |
 
 `LevelDesignTests` locks these in: par, ascending difficulty, each new mechanic required (no raft /
 no gate → unsolvable), and for 07 skipping gate B costs more than the 2-star slack. Levels were
@@ -305,11 +356,11 @@ sketched with a throwaway Python mirror of the rules, then verified by the Unity
 
 | File | Difficulty | Par | Key idea |
 |---|---|---|---|
-| 08_loi_di_hoa_kenh | medium | 12 | pull the lever **from the raft at high tide**: the walkway is held at 3 and becomes water the raft can sail to the lighthouse |
-| 09_giu_nuoc_cho_trieu | hard | 22 | hold the canal at 2 (raft floats over h1), then, still on the raft, wait for low tide and lock the walkway at 0 |
-| 10_mot_cong_hai_lan | very hard | 33 | one zone, two levers: lock it at 3 to sail the 0/2 canal, then unlock and re-lock it at 0 to walk |
-| 11_ba_cua_cong | super hard | 40 | three zones: walkway A low, canal C high, and walkway B locked low from the raft mid-canal |
-| 12_hai_dang_cuoi | super hard | 42 | zone C high → low → high with three levers, two rafts, and walkway D locked low from the second raft |
+| 08_loi_di_hoa_kenh | medium | 12 | pull the lever **from the raft at high tide**: the walkway is held at 3 and becomes water the raft can sail to the lighthouse (tile 4,3 raised 2→3 on 2026-11-12) |
+| 09_giu_nuoc_cho_trieu | hard | 22 | hold the canal at 2 (raft floats over h2; tile 5,2 raised 1→2 on 2026-11-12), then, still on the raft, wait for low tide and lock the walkway at 0 |
+| 10_mot_cong_hai_lan | very hard | 33 | one zone, two levers: lock it at 3 to sail the canal (tile 2,0 raised 2→3 on 2026-11-12), then unlock and re-lock it at 0 to walk |
+| 11_ba_cua_cong | super hard | 40 | three zones: walkway A low, canal C high, and walkway B locked low from the raft mid-canal (tile 1,3 raised 2→3 on 2026-11-12) |
+| 12_hai_dang_cuoi | super hard | 42 | zone C high → low → high with three levers, two rafts, and walkway D locked low from the second raft (tile 2,0 raised 2→3 on 2026-11-12) |
 
 Design method: a fixed layout per idea (canals of alternating 0/2 so only a raft crosses them and
 only a high lock lets it float over the 2s), heights and start phase searched with a Python mirror

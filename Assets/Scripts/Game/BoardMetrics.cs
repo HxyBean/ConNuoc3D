@@ -76,8 +76,9 @@ namespace ConNuoc.Game
         string FirstProblem()
         {
             if (step <= 0f) return "step must be > 0";
-            if (raftThickness <= Gap) return "raftThickness must be > Gap (step / 2), or a grounded raft on a just-flooded tile sinks under the water";
-            if (raftDraft < 0f || raftDraft >= raftThickness) return "raftDraft must be in [0, raftThickness)";
+            if (raftDraft < 0f || raftDraft >= Gap)
+                return "raftDraft must be in [0, Gap): a raft floating on a just-flooded tile (water = h) needs water under it";
+            if (raftThickness <= raftDraft) return "raftThickness must be > raftDraft, or the deck is under water";
             if (wallSteps < LevelData.RockHeight) return "wallSteps must be >= 4, or a tall wall is lower than rock";
             return null;
         }

@@ -2,7 +2,7 @@ name: Một vùng, hai lần khóa
 phase: 2 down
 par: 33
 grid:
-S 0 2 0 2 0 #
+S 0 3 0 2 0 #
 4 # # # # 2 #
 4 4 2 0 2 0 #
 # 4 # # # # #

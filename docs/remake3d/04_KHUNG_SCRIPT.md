@@ -96,7 +96,7 @@ namespace ConNuoc.Game
         // ---- Checks ----
         public bool IsValid(out string reason)
         {
-            reason = null; // TODO 2.1: raftThickness > Gap, step > 0, raftDraft < raftThickness
+            reason = null; // TODO 2.1: step > 0, raftDraft < Gap, raftDraft < raftThickness
             return true;
         }
     }
@@ -124,9 +124,9 @@ namespace ConNuoc.Tests
         }
 
         [Test]
-        public void GroundedRaftOnJustFloodedTile_DeckStaysAboveWater()
+        public void FloatingRaftOnJustFloodedTile_HasWaterUnderIt()
         {
-            // TODO (bạn): ô cao h, nước w = h (ô vừa ngập, bè mắc cạn) → RaftDeckY > WaterY
+            // TODO (bạn): ô cao h, nước w = h (ô vừa ngập, bè nổi) → RaftBottomY > TopY(h)
         }
 
         [Test]

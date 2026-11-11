@@ -70,8 +70,9 @@ namespace ConNuoc.Core
         public static bool IsDry(int tileHeight, int waterLevel) => tileHeight > waterLevel;
 
         /// <summary>
-        /// §6: a raft on a tile of height h floats when the water there is &gt; h, otherwise it is grounded
-        /// (and then works like a step of height h + 1). Derived from the water, so step 4 needs no stored flag.
+        /// §6: a raft on a tile of height h floats when the water there is ≥ h, i.e. whenever its tile is flooded
+        /// (owner decision 2026-11-12, NOTES.md; was &gt; h). On a dry tile it is grounded and works like a step of
+        /// height h + 1. Derived from the water, so step 4 needs no stored flag.
         /// </summary>
         public static bool IsRaftFloating(GameState state, LevelData level, int raftIndex)
         {
@@ -79,7 +80,7 @@ namespace ConNuoc.Core
             return IsRaftFloating(level.HeightAt(tile), WaterLevelAt(state, level, tile));
         }
 
-        public static bool IsRaftFloating(int tileHeight, int waterLevel) => waterLevel > tileHeight;
+        public static bool IsRaftFloating(int tileHeight, int waterLevel) => !IsDry(tileHeight, waterLevel);
 
         // ---- turn steps ----
 

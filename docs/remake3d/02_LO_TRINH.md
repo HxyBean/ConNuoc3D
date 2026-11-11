@@ -104,9 +104,9 @@ Prompt **P1.5**. Claude gợi ý một tình huống chưa có test (ví dụ: b
 ### 2.1 BoardMetrics — các con số của thế giới 3D 🤝
 1. 🧑 Trong `Assets/Scripts/Game`: Create → Scripting → **Empty C# Script** → `BoardMetrics`. Dán khung từ `04_KHUNG_SCRIPT.md`.
 2. 🤖 Prompt **P2.1**: Claude điền các hàm `TopY`, `WallTopY`, `WaterY`, `RaftBottomY`, `StandY`, `CellCenter` theo mục 7.2–7.4 của `01_CAU_TRUC_GAME.md`.
-3. 🧑 Bạn viết test `BoardMetricsTests` với ít nhất: "ô ngập trong hình ⇔ `h ≤ w`" cho mọi h 0..4, w 0..3; "bè mắc cạn ở ô vừa ngập vẫn nhô mặt khỏi nước".
+3. 🧑 Bạn viết test `BoardMetricsTests` với ít nhất: "ô ngập trong hình ⇔ `h ≤ w`" cho mọi h 0..4, w 0..3; "bè nổi trên ô vừa ngập (w = h) vẫn có nước dưới đáy".
 
-✅ Test của bạn xanh. Thử đổi `Step` thành 0,1 và `RaftThickness` thành 0,04 → test bè phải đỏ.
+✅ Test của bạn xanh. Thử đổi `Step` thành 0,1 và `RaftDraft` giữ 0,08 → test bè phải đỏ (`RaftDraft ≥ G`).
 
 ### 2.2 Material, layer, prefab khối 🧑
 1. Project Settings → Tags and Layers → thêm layer **Board**.
