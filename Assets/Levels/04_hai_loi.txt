@@ -1,0 +1,10 @@
+name: Hai lối
+phase: 0 up
+par: 9
+grid:
+# # # # # # #
+# S 3 1 1 H #
+# 4 # # # 4 #
+# 4 4 2 4 4 #
+# # # # # # #
+objects:

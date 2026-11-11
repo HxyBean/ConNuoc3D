@@ -1,0 +1,76 @@
+using System.IO;
+using System.Linq;
+using ConNuoc.Game;
+using UnityEditor;
+using UnityEngine;
+
+namespace ConNuoc.EditorTools
+{
+    /// <summary>
+    /// Keeps Assets/Data/LevelDatabase.asset in step with the level files, without rebuilding any scene:
+    /// regular levels are Assets/Levels/*.txt, bonus levels Assets/Levels/Bonus/*.txt, sorted by file name.
+    /// Runs by itself whenever a level file is added, removed, renamed or moved.
+    /// </summary>
+    public static class LevelDatabaseTools
+    {
+        public const string DatabasePath = "Assets/Data/LevelDatabase.asset";
+        public const string LevelsFolder = "Assets/Levels";
+        public const string BonusFolder = "Assets/Levels/Bonus";
+        const string UnlockAllMenu = "Tools/Con Nuoc/Playtest: Unlock All Levels";
+
+        [MenuItem("Tools/Con Nuoc/Refresh Level List")]
+        public static void RefreshMenu()
+        {
+            var database = Refresh();
+            if (database != null) Debug.Log($"[ConNuoc] Level list: {database.RegularCount} level(s), {database.Count - database.RegularCount} bonus.");
+        }
+
+        /// <summary>Re-reads the level folders into the database asset. Returns null if the asset does not exist yet.</summary>
+        public static LevelDatabase Refresh()
+        {
+            var database = AssetDatabase.LoadAssetAtPath<LevelDatabase>(DatabasePath);
+            if (database == null) return null;
+            database.SetLevels(LevelFiles(LevelsFolder), LevelFiles(BonusFolder));
+            EditorUtility.SetDirty(database);
+            AssetDatabase.SaveAssetIfDirty(database);
+            return database;
+        }
+
+        /// <summary>The .txt files directly inside <paramref name="folder"/> (not its subfolders), by file name.</summary>
+        public static TextAsset[] LevelFiles(string folder)
+        {
+            if (!AssetDatabase.IsValidFolder(folder)) return new TextAsset[0];
+            return AssetDatabase.FindAssets("t:TextAsset", new[] { folder })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => p.EndsWith(".txt") && Path.GetDirectoryName(p).Replace(Path.DirectorySeparatorChar, '/') == folder)
+                .OrderBy(p => Path.GetFileName(p))
+                .Select(AssetDatabase.LoadAssetAtPath<TextAsset>)
+                .ToArray();
+        }
+
+        public static bool IsLevelFile(string path) =>
+            path.EndsWith(".txt") && path.Replace('\\', '/').StartsWith(LevelsFolder + "/");
+
+        // ---- playtest switch ----
+
+        [MenuItem(UnlockAllMenu)]
+        static void ToggleUnlockAll() => PlaytestOptions.UnlockAllLevels = !PlaytestOptions.UnlockAllLevels;
+
+        [MenuItem(UnlockAllMenu, true)]
+        static bool ToggleUnlockAllValidate()
+        {
+            Menu.SetChecked(UnlockAllMenu, PlaytestOptions.UnlockAllLevels);
+            return true;
+        }
+    }
+
+    /// <summary>Refreshes the level list after level files change on disk.</summary>
+    sealed class LevelFileWatcher : AssetPostprocessor
+    {
+        static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+        {
+            bool changed = imported.Concat(deleted).Concat(moved).Concat(movedFrom).Any(LevelDatabaseTools.IsLevelFile);
+            if (changed) EditorApplication.delayCall += () => LevelDatabaseTools.Refresh();
+        }
+    }
+}

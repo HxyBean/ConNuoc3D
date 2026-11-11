@@ -30,6 +30,16 @@
   and the macro removed; the repo's LFS hooks and local LFS config were removed with
   `git lfs uninstall --local`. Global git-lfs on the machine is untouched. Revisit only if binary art
   makes the repo too large (then LFS needs a remote that supports it).
+
+### Stage 1: rules core carried over (2026-11-12)
+
+- Asmdefs made in the Editor reference by GUID ("Use GUIDs" on); checked that each GUID is the right
+  assembly. Their Root Namespace was empty and was set to `ConNuoc.Core / .Input / .Game` so the script
+  templates wrap new files in the right namespace. Test asmdefs copied from 2D (reference by name).
+- Copied unchanged from the 2D project, with `.meta` (GUIDs kept): all of `Scripts/Core` and
+  `Scripts/Input`; from `Scripts/Game` only `TurnQueue, HintTracker, Progress, LevelDatabase, Haptics,
+  PlaytestOptions`; `Editor/ProjectSetup, AndroidBuilder, LevelDatabaseTools`; all EditMode tests;
+  levels 01, 04–12. `13_man_moi.txt` (unfinished draft) was left out. None of these reference a 2D view.
 # Con Nuoc — implementation notes
 
 Short log of decisions and rule interpretations. The rules themselves live in

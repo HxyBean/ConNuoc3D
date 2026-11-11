@@ -1,0 +1,13 @@
+name: Lối đi hóa kênh
+phase: 1 up
+par: 12
+grid:
+# # # # # # #
+# S 1 1 0 0 #
+# # # 4 # 0 #
+# H 1 1 2 2 #
+# # # # # # #
+objects:
+raft 2,1
+gate 3,2 zone B
+zone B: 2,3 3,3 4,3

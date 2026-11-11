@@ -1,0 +1,283 @@
+using System.Collections.Generic;
+using System.Linq;
+using ConNuoc.Core;
+using NUnit.Framework;
+using static ConNuoc.Tests.TestLevels;
+
+namespace ConNuoc.Tests
+{
+    /// <summary>CORE_MECHANICS §6 rafts, their place in the §4 turn order, replay and the Solver.</summary>
+    public class RaftTests
+    {
+        static LevelData RaftLevel(string phase, string row, params string[] objects) =>
+            LevelParser.Parse($"name: Raft test\nphase: {phase}\ngrid:\n{row}\nobjects:\n{string.Join("\n", objects)}\n", "raft");
+
+        static GridPos P(int x, int y) => new GridPos(x, y);
+
+        /// <summary>A strip of always-flooded tiles: only a raft gets Mây across.</summary>
+        static LevelData FloodedStrip(bool withRaft = true) =>
+            withRaft ? RaftLevel("1 up", "S 0 0 0 H", "raft 1,0") : Grid("1 up", "S 0 0 0 H");
+
+        // ---- floating vs grounded ----
+
+        [TestCase(0, 0, false)]
+        [TestCase(1, 1, false)] // water equal to the tile height: still grounded
+        [TestCase(1, 2, true)]
+        [TestCase(0, 1, true)]
+        [TestCase(3, 3, false)]
+        public void Raft_FloatsOnlyWhenWaterIsAboveTileHeight(int height, int water, bool floating)
+        {
+            Assert.That(TideRules.IsRaftFloating(height, water), Is.EqualTo(floating));
+        }
+
+        [Test]
+        public void Raft_SwitchesBetweenGroundedAndFloatingWithTheTide()
+        {
+            var level = RaftLevel("0 up", "S 1 H", "raft 1,0");
+            var session = new LevelSession(level);
+            var seen = new List<bool> { TideRules.IsRaftFloating(session.State, level, 0) };
+            for (int i = 0; i < 5; i++)
+            {
+                session.Apply(W);
+                seen.Add(TideRules.IsRaftFloating(session.State, level, 0));
+            }
+            // water 0, 1, 2, 3, 2, 1 over a height-1 tile
+            Assert.That(seen, Is.EqualTo(new[] { false, false, true, true, true, false }));
+        }
+
+        [Test]
+        public void Forecast_ShowsWhenARaftWillFloat()
+        {
+            var level = RaftLevel("0 up", "S 1 H", "raft 1,0");
+            var floating = TideForecast.RaftFloatingAt(GameState.Initial(level), level, P(1, 0));
+            Assert.That(floating, Is.EqualTo(new[] { false, false, true, true, true, false, false }));
+        }
+
+        // ---- riding across flooded tiles ----
+
+        [Test]
+        public void FloatingRaft_CarriesMayAcrossFloodedTiles()
+        {
+            var session = new LevelSession(FloodedStrip());
+            var results = PlayAll(session, R, R, R, R);
+
+            Assert.That(results.All(r => r.SpentBeat), Is.True);
+            Assert.That(results[0].Next.Rafts[0], Is.EqualTo(P(1, 0)), "stepping onto a raft does not move it");
+            Assert.That(results[1].Next.Rafts[0], Is.EqualTo(P(2, 0)));
+            Assert.That(results[2].Next.Rafts[0], Is.EqualTo(P(3, 0)));
+            Assert.That(results[3].Next.Rafts[0], Is.EqualTo(P(3, 0)), "the lighthouse is dry: Mây steps off");
+            Assert.That(session.State.Won, Is.True);
+            Assert.That(session.State.Steps, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void RaftFollowing_IsReportedForTheView()
+        {
+            var session = new LevelSession(FloodedStrip());
+            var results = PlayAll(session, R, R);
+            Assert.That(results[0].Events, Has.No.Member(TurnEvent.RaftMoved));
+            Assert.That(results[1].Events,
+                Is.EqualTo(new[] { TurnEvent.PlayerMoved, TurnEvent.RaftMoved, TurnEvent.TideChanged }));
+        }
+
+        [Test]
+        public void SameStrip_WithoutRaft_SweepsMay()
+        {
+            Assert.That(new LevelSession(FloodedStrip(withRaft: false)).Apply(R).Swept, Is.True);
+        }
+
+        [Test]
+        public void StandingOnFloatingRaft_IsSafe_AndWaitDoesNotMoveIt()
+        {
+            var session = Play(FloodedStrip(), R, R);
+            var raftBefore = session.State.Rafts[0];
+            foreach (var result in PlayAll(session, W, W, W))
+                Assert.That(result.Outcome, Is.EqualTo(TurnOutcome.Waited));
+            Assert.That(session.State.Rafts[0], Is.EqualTo(raftBefore));
+        }
+
+        // ---- a raft never enters a dry tile ----
+
+        [Test]
+        public void MovingToDryTile_MayStepsOff_RaftStays()
+        {
+            var level = RaftLevel("2 up", "S 0 4 H", "raft 1,0");
+            var session = Play(level, R, R);
+            Assert.That(session.State.Player, Is.EqualTo(P(2, 0)));
+            Assert.That(session.State.Rafts[0], Is.EqualTo(P(1, 0)));
+            Assert.That(session.State.IsOnRaft, Is.False);
+        }
+
+        [Test]
+        public void TileDryWhenMoving_ButFloodedAfterTheBeat_RaftStays_AndMayIsSwept()
+        {
+            // Water 2 when Mây moves: the height-3 tile is dry, so the raft stays. Then the water rises to 3.
+            var level = RaftLevel("1 up", "S 0 3 H", "raft 1,0");
+            var session = Play(level, R);
+            var result = session.Apply(R);
+
+            Assert.That(result.Swept, Is.True);
+            Assert.That(result.Attempted.Player, Is.EqualTo(P(2, 0)));
+            Assert.That(result.Attempted.Rafts[0], Is.EqualTo(P(1, 0)));
+            Assert.That(session.State.Player, Is.EqualTo(P(1, 0)), "turn cancelled: Mây is back on the raft");
+        }
+
+        [Test]
+        public void TileFloodedWhenMoving_ButDryAfterTheBeat_RaftFollows_ThenGrounds()
+        {
+            // Water 2 when Mây moves: the height-2 tile is flooded, so the raft follows. Then the water falls to 1.
+            var level = RaftLevel("3 down", "S 0 2 4 H", "raft 1,0");
+            var session = Play(level, R, R);
+
+            Assert.That(session.State.Rafts[0], Is.EqualTo(P(2, 0)));
+            Assert.That(session.State.Tide.Level, Is.EqualTo(1));
+            Assert.That(TideRules.IsRaftFloating(session.State, level, 0), Is.False);
+
+            session.Apply(R);
+            Assert.That(session.State.Player, Is.EqualTo(P(3, 0)));
+            Assert.That(session.State.Rafts[0], Is.EqualTo(P(2, 0)), "a grounded raft stays put");
+        }
+
+        // ---- grounded raft = a step of height h + 1 ----
+
+        [Test]
+        public void GroundedRaft_IsSafe_WhenItsTileIsFlooded()
+        {
+            // Mây arrives with the water at 2 on a height-2 tile: the tile is flooded, the raft is grounded.
+            var level = RaftLevel("1 up", "S 2 H", "raft 1,0");
+            var result = new LevelSession(level).Apply(R);
+
+            Assert.That(result.Outcome, Is.EqualTo(TurnOutcome.Moved));
+            Assert.That(TideRules.IsDry(result.Next, level, P(1, 0)), Is.False, "tile is flooded");
+            Assert.That(TideRules.IsRaftFloating(result.Next, level, 0), Is.False, "raft is grounded");
+            Assert.That(TideRules.IsDry(level.HeightAt(P(1, 0)) + 1, result.Next.Tide.Level), Is.True,
+                "as a step of height h + 1 it is dry");
+        }
+
+        [Test]
+        public void SameTile_WithoutRaft_Sweeps()
+        {
+            Assert.That(new LevelSession(Grid("1 up", "S 2 H")).Apply(R).Swept, Is.True);
+        }
+
+        [Test]
+        public void GroundedRaft_DoesNotMove_MayLeavesItLikeANormalTile()
+        {
+            // Raft on a height-1 tile at water 1 is grounded; stepping onto the flooded height-0 tile sweeps Mây.
+            var level = RaftLevel("0 up", "S 1 0 H", "raft 1,0");
+            var session = Play(level, R);
+            Assert.That(TideRules.IsRaftFloating(session.State, level, 0), Is.False);
+
+            var result = session.Apply(R);
+            Assert.That(result.Swept, Is.True);
+            Assert.That(result.Attempted.Rafts[0], Is.EqualTo(P(1, 0)));
+            Assert.That(session.State.Player, Is.EqualTo(P(1, 0)));
+        }
+
+        // ---- one raft per tile ----
+
+        [Test]
+        public void Parser_RejectsTwoRaftsOnOneTile()
+        {
+            var error = Assert.Throws<LevelParseException>(() =>
+                RaftLevel("1 up", "S 0 0 H", "raft 1,0", "raft 1,0"));
+            Assert.That(error.LineNumber, Is.EqualTo(7)); // the second "raft 1,0"
+        }
+
+        [Test]
+        public void FloatingRaft_DoesNotEnterAnotherRaftsTile_MayChangesRafts()
+        {
+            var level = RaftLevel("1 up", "S 0 0 H", "raft 1,0", "raft 2,0");
+            var session = Play(level, R);
+            var result = session.Apply(R);
+
+            Assert.That(result.Outcome, Is.EqualTo(TurnOutcome.Moved));
+            Assert.That(result.Events, Has.No.Member(TurnEvent.RaftMoved));
+            Assert.That(session.State.Rafts, Is.EqualTo(new[] { P(1, 0), P(2, 0) }));
+            Assert.That(session.State.Player, Is.EqualTo(P(2, 0)));
+            Assert.That(session.State.IsOnRaft, Is.True);
+        }
+
+        [Test]
+        public void NoReachableState_EverHasTwoRaftsOnOneTile()
+        {
+            var level = RaftLevel("1 up", "S 0 0 0\n0 0 0 H", "raft 1,0", "raft 1,1");
+            var seen = new HashSet<GameState>(GameState.SameSituation) { GameState.Initial(level) };
+            var frontier = new Queue<GameState>(seen);
+            bool anyRaftMoved = false;
+
+            while (frontier.Count > 0)
+            {
+                var state = frontier.Dequeue();
+                foreach (var action in new[] { U, D, L, R, W })
+                {
+                    var result = TideRules.Step(state, level, action);
+                    if (!result.SpentBeat || !seen.Add(result.Next)) continue;
+                    Assert.That(result.Next.Rafts.Distinct().Count(), Is.EqualTo(2), $"two rafts share a tile in {result.Next}");
+                    anyRaftMoved |= result.Events.Contains(TurnEvent.RaftMoved);
+                    frontier.Enqueue(result.Next);
+                }
+            }
+            Assert.That(anyRaftMoved, Is.True, "the search must actually move rafts");
+            Assert.That(seen.Count, Is.GreaterThan(20));
+        }
+
+        // ---- undo and ActionLog replay ----
+
+        [Test]
+        public void Undo_PutsTheRaftBack()
+        {
+            var session = Play(FloodedStrip(), R, R);
+            Assert.That(session.State.Rafts[0], Is.EqualTo(P(2, 0)));
+            session.Apply(GameAction.Undo);
+            Assert.That(session.State.Rafts[0], Is.EqualTo(P(1, 0)));
+        }
+
+        [Test]
+        public void ReplayWithRafts_RebuildsIdenticalStateAndUndoStack()
+        {
+            var level = FloodedStrip();
+            // R onto the raft, R ride, W, R ride, Undo, L ride back.
+            var original = Play(level, R, R, W, R, GameAction.Undo, L);
+            Assert.That(original.State.Rafts[0], Is.EqualTo(P(1, 0)), "the raft rode back left");
+
+            var restored = ActionLog.Replay(level, ActionLog.Deserialize(original.Log.Serialize()));
+
+            Assert.That(restored.State, Is.EqualTo(original.State));
+            Assert.That(restored.Undo.Count, Is.EqualTo(original.Undo.Count));
+            Assert.That(Drain(restored), Is.EqualTo(Drain(original)));
+        }
+
+        static List<GameState> Drain(LevelSession session)
+        {
+            var states = new List<GameState>();
+            while (session.Undo.TryPop(out var state)) states.Add(state);
+            return states;
+        }
+
+        // ---- Solver ----
+
+        [Test]
+        public void Solver_UsesTheRaft()
+        {
+            var result = Solver.Solve(FloodedStrip());
+            Assert.That(result.Par, Is.EqualTo(4));
+            Assert.That(result.Solution, Is.EqualTo(new[] { R, R, R, R }));
+        }
+
+        [Test]
+        public void Solver_WithoutTheRaft_FindsNoSolution()
+        {
+            Assert.That(Solver.Solve(FloodedStrip(withRaft: false)).Solved, Is.False);
+        }
+
+        [Test]
+        public void Solver_ChangingRafts()
+        {
+            var level = RaftLevel("1 up", "S 0 0 H", "raft 1,0", "raft 2,0");
+            var result = Solver.Solve(level);
+            Assert.That(result.Par, Is.EqualTo(3));
+            Assert.That(Play(level, result.Solution.ToArray()).State.Won, Is.True);
+        }
+    }
+}
