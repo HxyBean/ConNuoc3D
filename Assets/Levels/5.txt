@@ -9,3 +9,4 @@ grid:
 # # # # # # #
 objects:
 raft 2,1
+pearl 4,1

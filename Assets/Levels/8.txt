@@ -11,3 +11,5 @@ objects:
 raft 2,1
 gate 3,2 zone B
 zone B: 2,3 3,3 4,3
+pearl 4,1
+pearl 4,3

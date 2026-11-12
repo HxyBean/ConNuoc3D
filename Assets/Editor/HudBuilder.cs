@@ -30,11 +30,11 @@ namespace ConNuoc.EditorTools
             "ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúýĂăĐđĨĩŨũƠơƯư" +
             "ẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặẸẹẺẻẼẽẾếỀềỂểỄễỆệỈỉỊịỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợỤụỦủỨứỪừỬửỮữỰựỲỳỴỵỶỷỸỹ";
 
-        static readonly Color Bar = new Color32(0x0A, 0x18, 0x24, 235);
-        static readonly Color ButtonColor = new Color32(0x24, 0x4A, 0x66, 255);
-        static readonly Color WaitColor = new Color32(0x2E, 0x86, 0xC1, 255);
-        static readonly Color PanelColor = new Color32(0x16, 0x34, 0x4A, 255);
-        static readonly Color Dim = new Color(0f, 0f, 0f, 0.62f);
+        internal static readonly Color Bar = new Color32(0x0A, 0x18, 0x24, 235);
+        internal static readonly Color ButtonColor = new Color32(0x24, 0x4A, 0x66, 255);
+        internal static readonly Color WaitColor = new Color32(0x2E, 0x86, 0xC1, 255);
+        internal static readonly Color PanelColor = new Color32(0x16, 0x34, 0x4A, 255);
+        internal static readonly Color Dim = new Color(0f, 0f, 0f, 0.62f);
 
         [MenuItem("Tools/Con Nuoc/Build HUD")]
         public static void Build()
@@ -75,7 +75,7 @@ namespace ConNuoc.EditorTools
                 if (old.gameObject.name == HudName) Undo.DestroyObjectImmediate(old.gameObject);
         }
 
-        static void LoadSharedUiAssets()
+        internal static void LoadSharedUiAssets()
         {
             UiBuilder.Font = BuildFont();
             UiBuilder.Rounded = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
@@ -112,7 +112,7 @@ namespace ConNuoc.EditorTools
             return new string(chars);
         }
 
-        static void EnsureEventSystem()
+        internal static void EnsureEventSystem()
         {
             if (Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length > 0) return;
             var go = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -127,9 +127,9 @@ namespace ConNuoc.EditorTools
 
         // ---- HUD (layout of the 2D version, reference 1080 × 1920) ----
 
-        static GameObject NewCanvas(Camera camera)
+        internal static GameObject NewCanvas(Camera camera, string name = HudName)
         {
-            var canvasGo = new GameObject(HudName, typeof(RectTransform));
+            var canvasGo = new GameObject(name, typeof(RectTransform));
             canvasGo.layer = LayerMask.NameToLayer("UI");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
@@ -342,7 +342,7 @@ namespace ConNuoc.EditorTools
         }
 
         /// <summary>Settings screen (sound, music, haptics). SettingsView sits on the always-active canvas.</summary>
-        static void BuildSettingsPanel(GameObject canvas)
+        internal static SettingsView BuildSettingsPanel(GameObject canvas)
         {
             var view = canvas.AddComponent<SettingsView>();
             var panel = UiBuilder.Stretch(UiBuilder.Rect("Settings Panel", canvas.transform));
@@ -360,6 +360,7 @@ namespace ConNuoc.EditorTools
             Wire(view, ("panel", panel.gameObject), ("soundButton", sound), ("musicButton", music),
                 ("hapticsButton", haptics), ("closeButton", close));
             panel.gameObject.SetActive(false);
+            return view;
         }
 
         static Button SettingsRow(RectTransform box, string label, float y)
@@ -372,7 +373,7 @@ namespace ConNuoc.EditorTools
 
         // ---- serialized field wiring ----
 
-        static void Wire(Object target, params (string field, object value)[] values)
+        internal static void Wire(Object target, params (string field, object value)[] values)
         {
             var so = new SerializedObject(target);
             foreach (var (field, value) in values)

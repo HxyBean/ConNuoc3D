@@ -3134,7 +3134,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ConNuoc.Game::ConNuoc.Game.GameController
   database: {fileID: 11400000, guid: ae934360d236f394b9d8af0b72122389, type: 2}
-  levelIndex: 2
+  levelIndex: 6
   worldCamera: {fileID: 1226436658}
   board: {fileID: 720428757}
   water: {fileID: 435587067}

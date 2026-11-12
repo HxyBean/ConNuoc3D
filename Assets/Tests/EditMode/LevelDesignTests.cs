@@ -1,5 +1,6 @@
 using System.Linq;
 using ConNuoc.Core;
+using ConNuoc.Game;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -177,6 +178,59 @@ namespace ConNuoc.Tests
                 canals[level] = canal;
             }
             return canal.Contains(tile);
+        }
+
+        // ---- pearls (placed 2026-11-12, NOTES.md stage 8) ----
+
+        static readonly string[] RegularLevels = { "1", "4", "5", "6", "7", "8", "9", "10", "11", "12" };
+
+        [Test]
+        public void RegularLevels_HoldAtLeastTheTenPearlsThatOpenTheBonusLevels()
+        {
+            int pearls = RegularLevels.Sum(id => Load(id).Pearls.Count);
+            Assert.That(pearls, Is.GreaterThanOrEqualTo(ProgressData.PearlsForBonus));
+        }
+
+        [TestCase("5")]
+        [TestCase("6")]
+        [TestCase("7")]
+        [TestCase("8")]
+        [TestCase("9")]
+        [TestCase("10")]
+        [TestCase("11")]
+        [TestCase("12")]
+        public void EveryPearlOfALevel_CanBeTakenInOneWin_WithoutChangingPar(string id)
+        {
+            var level = Load(id);
+            Assert.That(level.Pearls.Count, Is.GreaterThan(0), "pearls placed");
+            Assert.That(Par(level), Is.EqualTo(level.Par), "pearls never change par");
+            Assert.That(BeatsToWinWithAllPearls(level), Is.GreaterThanOrEqualTo(level.Par), "all pearls reachable in one winning run");
+        }
+
+        /// <summary>BFS like the Solver, but the goal is a win with every pearl collected; -1 when impossible.</summary>
+        static int BeatsToWinWithAllPearls(LevelData level)
+        {
+            var start = GameState.Initial(level);
+            var seen = new System.Collections.Generic.HashSet<GameState>(GameState.SameSituation) { start };
+            var frontier = new System.Collections.Generic.Queue<GameState>();
+            frontier.Enqueue(start);
+            var actions = new[] { GameAction.Up, GameAction.Down, GameAction.Left, GameAction.Right, GameAction.Wait };
+            while (frontier.Count > 0)
+            {
+                var state = frontier.Dequeue();
+                foreach (var action in actions)
+                {
+                    var result = TideRules.Step(state, level, action);
+                    if (!result.SpentBeat) continue;
+                    if (result.Next.Won)
+                    {
+                        if (result.Next.PearlsCollected.All(p => p)) return result.Next.Steps;
+                        continue;
+                    }
+                    if (seen.Add(result.Next)) frontier.Enqueue(result.Next);
+                }
+            }
+            return -1;
         }
 
         [Test]
