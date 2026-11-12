@@ -22,10 +22,14 @@ namespace ConNuoc.Game
 
         /// <summary>Markers float this far above the ground or water surface.</summary>
         public const float MarkerLift = 0.01f;
+        /// <summary>A pearl hovers this far above its tile top (under the surface when the tile is flooded).</summary>
+        public const float PearlLift = 0.2f;
         const float RayLength = 1000f;
 
         // ---- State ----
         GameObject previewMarker;
+        LighthouseView lighthouse;
+        readonly System.Collections.Generic.List<PearlView> pearls = new System.Collections.Generic.List<PearlView>();
         readonly System.Collections.Generic.List<(LeverView lever, int zone)> levers =
             new System.Collections.Generic.List<(LeverView, int)>();
         public LevelData Level { get; private set; }
@@ -57,6 +61,7 @@ namespace ConNuoc.Game
             SpawnRing();
             SpawnLighthouse();
             SpawnLevers();
+            SpawnPearls();
             if (zoneBorders != null) zoneBorders.Build(level);
             WorldBounds = ComputeBounds();
         }
@@ -93,7 +98,17 @@ namespace ConNuoc.Game
             foreach (var (lever, zone) in levers) lever.SetLocked(state.IsZoneLocked(zone), animate: true);
             if (zoneBorders != null) zoneBorders.Show(state);
         }
-        public void ShowPearls(GameState state) { }  // TODO 8.1
+        /// <summary>Collected pearls hidden; Undo brings them back (8.1).</summary>
+        public void ShowPearls(GameState state)
+        {
+            for (int i = 0; i < pearls.Count; i++) pearls[i].Show(state.PearlsCollected[i]);
+        }
+
+        /// <summary>Win: the lighthouse lamp flashes (8.2).</summary>
+        public void FlashLighthouse()
+        {
+            if (lighthouse != null) lighthouse.Flash();
+        }
 
         public void ShowPreview(GridPos tile)
         {
@@ -151,11 +166,36 @@ namespace ConNuoc.Game
 
         void SpawnLighthouse()
         {
-            var lighthouse = style.lighthousePrefab != null
+            var tower = style.lighthousePrefab != null
                 ? Instantiate(style.lighthousePrefab, objectsRoot)
                 : PlaceholderLighthouse();
-            lighthouse.name = "Lighthouse";
-            lighthouse.transform.position = TopOf(Level.Goal);
+            tower.name = "Lighthouse";
+            tower.transform.position = TopOf(Level.Goal);
+            lighthouse = tower.GetComponentInChildren<LighthouseView>();
+        }
+
+        void SpawnPearls()
+        {
+            pearls.Clear();
+            for (int i = 0; i < Level.Pearls.Count; i++)
+            {
+                var tile = Level.Pearls[i];
+                var pearl = style.pearlPrefab != null ? Instantiate(style.pearlPrefab, objectsRoot) : PlaceholderPearl();
+                pearl.name = $"Pearl {tile.X},{tile.Y}";
+                pearl.transform.position = TopOf(tile) + transform.up * PearlLift;
+                var view = pearl.GetComponent<PearlView>();
+                pearls.Add(view != null ? view : pearl.AddComponent<PearlView>());
+            }
+        }
+
+        /// <summary>Until Pearl.prefab exists (step 8.1): a small ivory sphere.</summary>
+        GameObject PlaceholderPearl()
+        {
+            var pearl = Part(PrimitiveType.Sphere, objectsRoot, Vector3.zero, Vector3.one * 0.25f);
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", new Color(0.98f, 0.95f, 0.86f));
+            pearl.SetPropertyBlock(block);
+            return pearl.gameObject;
         }
 
         void SpawnLevers()
@@ -198,16 +238,20 @@ namespace ConNuoc.Game
             return part.GetComponent<Renderer>();
         }
 
-        /// <summary>Until Lighthouse.prefab exists (step 8.1): a white column standing on the H tile.</summary>
+        /// <summary>Until Lighthouse.prefab exists (step 8.1): a white column, a lamp and a point light on the H tile.</summary>
         GameObject PlaceholderLighthouse()
         {
-            var column = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(column.GetComponent<Collider>());
             var pivot = new GameObject();
             pivot.transform.SetParent(objectsRoot, false);
-            column.transform.SetParent(pivot.transform, false);
-            column.transform.localScale = new Vector3(0.35f, 0.3f, 0.35f);  // cylinder is 2 high: 0.6 tall
-            column.transform.localPosition = new Vector3(0f, 0.3f, 0f);      // bottom on the pivot
+            Part(PrimitiveType.Cylinder, pivot.transform, new Vector3(0f, 0.3f, 0f), new Vector3(0.35f, 0.3f, 0.35f)); // 0.6 tall
+            var lamp = Part(PrimitiveType.Sphere, pivot.transform, new Vector3(0f, 0.72f, 0f), Vector3.one * 0.26f);
+            var light = new GameObject("Beacon").AddComponent<Light>();
+            light.transform.SetParent(pivot.transform, false);
+            light.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+            light.type = LightType.Point;
+            light.range = 2.5f;
+            light.color = new Color(1f, 0.9f, 0.6f);
+            pivot.AddComponent<LighthouseView>().Configure(light, lamp);
             return pivot;
         }
 

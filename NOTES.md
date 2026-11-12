@@ -222,6 +222,27 @@
 - Zone water bodies were already split per zone in stage 3, so a locked zone shows a water step at its
   border. TideGaugeView's locked-zone strips are unchanged from 2D.
 
+### Stage 8: pearls, lighthouse, effects
+
+- `PearlView` (spins, `Show(collected)` hides it); BoardView spawns one per `pearl` line, 0.2 above the tile
+  top — so a pearl on a flooded tile is seen under the water (you need a raft to reach it). Prefab
+  `BoardStyle.pearlPrefab`, or an ivory sphere placeholder. `ShowPearls(state)` follows `PearlsCollected`, so
+  Undo shows a pearl again. The "Nhặt được ngọc!" toast was already in GameController (2D).
+- **No shipped level has a pearl yet** (also true in 2D). Placing pearls (10 open the bonus levels) is level
+  design for later; `1` must stay object-free (`Intro_HasNoObjects`).
+- `LighthouseView`: a point light and a lamp that glow softly (intensity 0.6) and flash to 6 over 1.2 s on
+  a win. Placeholder: white column + lamp sphere + point light; prefab `BoardStyle.lighthousePrefab` with a
+  LighthouseView child works the same. GameController calls `board.FlashLighthouse()` once per recorded win.
+- `Ripples` (on Board/Water): pooled LineRenderer rings lying on the water, ease-out growth, fading out; no
+  package, no allocation while playing. Uses `BoardStyle.effectMaterial`, else `Sprites/Default`.
+  - Swept: `WaterView.Splash` — a ring 0.1 → 0.7 in 0.6 s on the would-be water level of the tile (toggle
+    `splashWhenSwept`). GameController calls it next to `AnimateSwept`.
+  - Floating rafts: a faint ring 0.45 → 0.65 once per bob (`RaftView.ringsWhenFloating`); grounded rafts
+    never ring — one more way to tell the two apart.
+- Owner keeps or drops each effect with those Inspector toggles; colours / sizes are Inspector fields.
+- Ripple rings live under the Board root, not under Board/Water: `WaterView.Build` clears Water's children on
+  every level load, which destroyed the pooled rings (MissingReferenceException); destroyed rings are pruned too.
+
 - Level 12 was briefly edited by hand (a row removed, which shifted every object line below it and put
   a lever on a wall); restored to the committed version at the owner's request.
   Known placeholder limit: inner faces between neighbouring transparent water cells can show as faint

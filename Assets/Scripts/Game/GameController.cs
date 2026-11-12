@@ -222,6 +222,7 @@ namespace ConNuoc.Game
         void PlaySwept(StepResult result)
         {
             player.AnimateSwept(result.Previous, result.Attempted);
+            water.Splash(result.Attempted, result.Attempted.Player); // step 8.2
             Haptics.Pulse(); // §9: a light pulse when swept (3D remake, step 6.1)
             water.Show(result.Attempted, animate: true);
             rafts.Show(result.Attempted, animate: true);
@@ -295,6 +296,7 @@ namespace ConNuoc.Game
                 ProgressService.Save();
                 winRecorded = true;
                 Haptics.Pulse(); // §9: a light pulse on winning (3D remake, step 6.1)
+                board.FlashLighthouse(); // step 8.2
             }
             hud.ShowWin(State.Steps, Par, NextLevelIndex() >= 0);
         }

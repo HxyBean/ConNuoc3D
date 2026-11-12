@@ -1797,6 +1797,9 @@ MonoBehaviour:
   board: {fileID: 720428757}
   bobAmplitude: 0.02
   bobSeconds: 1.6
+  ripples: {fileID: 435587068}
+  ringsWhenFloating: 1
+  ringColor: {r: 0.85, g: 0.95, b: 1, a: 0.45}
 --- !u!1 &435587065
 GameObject:
   m_ObjectHideFlags: 0
@@ -1807,6 +1810,7 @@ GameObject:
   m_Component:
   - component: {fileID: 435587066}
   - component: {fileID: 435587067}
+  - component: {fileID: 435587068}
   m_Layer: 0
   m_Name: Water
   m_TagString: Untagged
@@ -1842,6 +1846,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ConNuoc.Game::ConNuoc.Game.WaterView
   board: {fileID: 720428757}
+  ripples: {fileID: 435587068}
+  splashWhenSwept: 1
+  splashColor: {r: 0.85, g: 0.95, b: 1, a: 0.9}
+--- !u!114 &435587068
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 435587065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b957dc7b371f74f45a772b13e40e1f59, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ConNuoc.Game::ConNuoc.Game.Ripples
+  board: {fileID: 720428757}
+  material: {fileID: 0}
 --- !u!1 &446767164
 GameObject:
   m_ObjectHideFlags: 0
@@ -3113,7 +3134,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ConNuoc.Game::ConNuoc.Game.GameController
   database: {fileID: 11400000, guid: ae934360d236f394b9d8af0b72122389, type: 2}
-  levelIndex: 5
+  levelIndex: 2
   worldCamera: {fileID: 1226436658}
   board: {fileID: 720428757}
   water: {fileID: 435587067}
@@ -10500,7 +10521,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1986114597
 Transform:
   m_ObjectHideFlags: 0

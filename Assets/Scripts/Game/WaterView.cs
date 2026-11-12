@@ -22,6 +22,10 @@ namespace ConNuoc.Game
 
         // ---- Inspector ----
         [SerializeField] BoardView board;
+        [Header("Effects (step 8.2)")]
+        [SerializeField] Ripples ripples;
+        [SerializeField] bool splashWhenSwept = true;
+        [SerializeField] Color splashColor = new Color(0.85f, 0.95f, 1f, 0.9f);
 
         // ---- State ----
         readonly List<WaterBody> bodies = new List<WaterBody>();
@@ -71,6 +75,15 @@ namespace ConNuoc.Game
         {
             foreach (var body in bodies) body.Set(body.To);
             IsAnimating = false;
+        }
+
+        /// <summary>Swept turn: a ring spreading on the water Mây would have stood in (its "would-be" level).</summary>
+        public void Splash(GameState attempted, GridPos tile)
+        {
+            if (!splashWhenSwept || ripples == null) return;
+            float surface = board.Metrics.WaterY(TideRules.WaterLevelAt(attempted, level, tile));
+            var centre = board.CenterOf(tile) + board.transform.up * (surface + 0.01f);
+            ripples.Spawn(centre, 0.1f, 0.7f, 0.6f, splashColor, 0.05f);
         }
 
         /// <summary>Surface height (world Y) at a tile right now, also mid-animation, for markers and borders. Walls: their top.</summary>

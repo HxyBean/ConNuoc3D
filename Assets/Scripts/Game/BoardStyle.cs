@@ -35,6 +35,10 @@ namespace ConNuoc.Game
         public GameObject routeMarkerPrefab;
         public GameObject keyMarkerPrefab;
 
+        [Header("Effects")]
+        [Tooltip("Transparent unlit material for water rings (Ripples). Empty = Sprites/Default.")]
+        public Material effectMaterial;
+
         [Header("Zones (order of the level file)")]
         public Color[] zoneColors =
         {

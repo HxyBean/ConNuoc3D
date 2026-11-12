@@ -14,10 +14,16 @@ namespace ConNuoc.Game
         [SerializeField] BoardView board;
         [SerializeField] float bobAmplitude = 0.02f;
         [SerializeField] float bobSeconds = 1.6f;
+        [Header("Effects (step 8.2)")]
+        [SerializeField] Ripples ripples;
+        [Tooltip("A faint ring around every floating raft, once per bob.")]
+        [SerializeField] bool ringsWhenFloating = true;
+        [SerializeField] Color ringColor = new Color(0.85f, 0.95f, 1f, 0.45f);
 
         // ---- State ----
         readonly List<RaftPose> rafts = new List<RaftPose>();
         float animationStart;
+        float nextRingAt;
         public bool IsAnimating { get; private set; }
 
         // Update is called once per frame
@@ -27,6 +33,7 @@ namespace ConNuoc.Game
             float eased = Mathf.SmoothStep(0f, 1f, t);
             for (int i = 0; i < rafts.Count; i++) rafts[i].Apply(eased, Bob(i));
             if (t >= 1f) IsAnimating = false;
+            RingFloatingRafts();
         }
 
         // ---- Public API ----
@@ -42,7 +49,7 @@ namespace ConNuoc.Game
         public void Show(GameState state, bool animate)
         {
             for (int i = 0; i < rafts.Count; i++)
-                rafts[i].Retarget(TargetOf(state, i), TideRules.IsRaftFloating(state, board.Level, i), animate);
+                rafts[i].Retarget(TargetOf(state, i), TideRules.IsRaftFloating(state, board.Level, i), animate, board.Metrics.raftDraft);
             animationStart = Time.unscaledTime;
             IsAnimating = animate;
             if (!animate) Update();
@@ -59,6 +66,14 @@ namespace ConNuoc.Game
             rafts[raftIndex].Transform.position + Vector3.up * board.Metrics.raftThickness;
 
         // ---- Helpers ----
+        void RingFloatingRafts()
+        {
+            if (!ringsWhenFloating || ripples == null || IsAnimating || Time.unscaledTime < nextRingAt) return;
+            nextRingAt = Time.unscaledTime + bobSeconds;
+            foreach (var raft in rafts)
+                if (raft.Floating) ripples.Spawn(raft.WaterPoint, 0.45f, 0.65f, bobSeconds, ringColor, 0.025f);
+        }
+
         Transform Spawn(int index)
         {
             var raft = Instantiate(board.Style.raftPrefab, transform);
@@ -84,6 +99,10 @@ namespace ConNuoc.Game
             public readonly Transform Transform;
             Vector3 from, to, rest; // rest = where the raft is without its bob
             bool floating;
+            float draft;
+            public bool Floating => floating;
+            /// <summary>Where the raft cuts the water: its bottom plus how deep it sits.</summary>
+            public Vector3 WaterPoint => rest + Vector3.up * draft;
 
             public RaftPose(Transform transform)
             {
@@ -91,8 +110,9 @@ namespace ConNuoc.Game
                 rest = from = to = transform.position;
             }
 
-            public void Retarget(Vector3 target, bool isFloating, bool animate)
+            public void Retarget(Vector3 target, bool isFloating, bool animate, float raftDraft)
             {
+                draft = raftDraft;
                 from = animate ? rest : target;
                 to = target;
                 floating = isFloating;
