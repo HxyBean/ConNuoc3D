@@ -11,7 +11,7 @@ namespace ConNuoc.Game
     /// <summary>
     /// Vertical scrolling map of islands, one per level, from the bottom up, sized for portrait thumbs.
     /// Regular levels open one after another; bonus islands open at 10 pearls (owner decision, §8).
-    /// Android Back on this top screen asks whether to quit (§9).
+    /// Android Back goes back to the title Menu scene (§9: "ở menu: quay về màn trước"; 3D remake, NOTES.md).
     /// </summary>
     public sealed class LevelSelectView : MonoBehaviour
     {
@@ -89,7 +89,7 @@ namespace ConNuoc.Game
         {
             if (settings.IsOpen) settings.Close();
             else if (quitDialog.activeSelf) quitDialog.SetActive(false);
-            else if (BackButton.Resolve(AppScreen.Title) == BackResult.AskQuit) quitDialog.SetActive(true);
+            else if (BackButton.Resolve(AppScreen.Map) == BackResult.GoBack) SceneManager.LoadScene(MenuView.MenuScene);
         }
 
         // ---- layout ----

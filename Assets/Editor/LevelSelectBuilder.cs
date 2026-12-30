@@ -37,8 +37,8 @@ namespace ConNuoc.EditorTools
             BuildMap(BuildCamera());
             HudBuilder.EnsureEventSystem();
             EditorSceneManager.SaveScene(scene, ScenePath);
-            SetBuildScenes();
-            Debug.Log($"[ConNuoc] {ScenePath} built; build scenes = [LevelSelect, Play].");
+            BuildScenes.Apply();
+            Debug.Log($"[ConNuoc] {ScenePath} built; build scenes = [Menu, LevelSelect, Play] (those that exist).");
         }
 
         static Camera BuildCamera()
@@ -118,13 +118,5 @@ namespace ConNuoc.EditorTools
             return panel.gameObject;
         }
 
-        static void SetBuildScenes()
-        {
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene(ScenePath, true),                          // first scene = app start
-                new EditorBuildSettingsScene(LevelCheckerWindow.PlayScenePath, true),
-            };
-        }
     }
 }

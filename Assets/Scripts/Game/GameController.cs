@@ -33,6 +33,8 @@ namespace ConNuoc.Game
         [SerializeField] TouchInputRouter router;
         [SerializeField] HintDirector hints;
         [SerializeField] SettingsView settings;
+        [Tooltip("Pause when the Editor window loses focus too (off: clicking another Editor window would pause play).")]
+        [SerializeField] bool pauseOnFocusLossInEditor;
 
         readonly TurnQueue queue = new TurnQueue();
         float animationEndsAt;
@@ -94,6 +96,18 @@ namespace ConNuoc.Game
             hud.MapRequested -= GoToMap;
             hud.SettingsRequested -= settings.Open;
             hud.AutoPlayStopRequested -= hints.StopAutoPlay;
+        }
+
+        // 3D remake (owner, NOTES.md): no session save; switching to another app while playing opens the pause menu.
+        void OnApplicationPause(bool paused)
+        {
+            if (paused) PauseForInterruption();
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (focused || (Application.isEditor && !pauseOnFocusLossInEditor)) return;
+            PauseForInterruption();
         }
 
         void Start()
@@ -352,6 +366,14 @@ namespace ConNuoc.Game
             hints.StopAutoPlay();
             var result = BackButton.Resolve(IsPaused ? AppScreen.PauseMenu : AppScreen.Level);
             SetPaused(result == BackResult.OpenPause);
+        }
+
+        void PauseForInterruption()
+        {
+            if (Session == null || IsPaused || State.Won) return;
+            hints.StopAutoPlay();
+            if (settings.IsOpen) settings.Close();
+            SetPaused(true);
         }
 
         void SetPaused(bool paused)

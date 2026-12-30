@@ -212,5 +212,12 @@ namespace ConNuoc.Tests
         {
             Assert.That(BackButton.Resolve(AppScreen.Title), Is.EqualTo(BackResult.AskQuit));
         }
+
+        [Test]
+        public void BackOnMap_GoesBackToTheTitleMenu()
+        {
+            // 3D remake: the map is a menu under the new title screen (§9 "ở menu: quay về màn trước").
+            Assert.That(BackButton.Resolve(AppScreen.Map), Is.EqualTo(BackResult.GoBack));
+        }
     }
 }
