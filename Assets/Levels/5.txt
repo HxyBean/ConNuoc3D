@@ -1,0 +1,12 @@
+name: Bè tre
+phase: 1 up
+par: 10
+grid:
+# # # # # # #
+# S 0 0 1 0 #
+# # # # # 0 #
+# H 2 1 0 0 #
+# # # # # # #
+objects:
+raft 2,1
+pearl 4,1

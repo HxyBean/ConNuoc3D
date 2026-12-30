@@ -1,0 +1,20 @@
+using UnityEngine;
+
+    #ROOTNAMESPACEBEGIN#
+/// <summary>
+/// TODO: one sentence - what data this asset holds.
+/// </summary>
+[CreateAssetMenu(fileName = "#SCRIPTNAME#", menuName = "Con Nuoc/#SCRIPTNAME#")]
+public class #SCRIPTNAME# : ScriptableObject
+{
+    // ---- Data (edited in the Inspector) ----
+
+    // ---- Lookups ----
+
+    // OnValidate is called in the Editor when the asset is loaded or a value changes in the Inspector
+    void OnValidate()
+    {
+        #NOTRIM#
+    }
+}
+#ROOTNAMESPACEEND#

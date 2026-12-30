@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0108a7cdaaada44e8ef2ad529fd2ecd, type: 3}
+  m_Name: BoardStyle
+  m_EditorClassIdentifier: ConNuoc.Game::ConNuoc.Game.BoardStyle
+  metrics:
+    baseHeight: 0.2
+    step: 0.25
+    wallSteps: 5
+    raftThickness: 0.18
+    raftDraft: 0.08
+  groundMaterials:
+  - {fileID: 2100000, guid: 1b3da20381d90904a87a2c9e9491630e, type: 2}
+  - {fileID: 2100000, guid: adf466d914bdb4f41a1b101d8b8f8919, type: 2}
+  - {fileID: 2100000, guid: 3f544db18a386634194a0de7fd37db8e, type: 2}
+  - {fileID: 2100000, guid: 3e006d4ef4a990049bffc320a3cf1164, type: 2}
+  - {fileID: 2100000, guid: e5caa95e6a221654f816e6eae640981d, type: 2}
+  wallMaterial: {fileID: 2100000, guid: dc8642f91ca933944bbc604e4ba606ca, type: 2}
+  blockPrefab: {fileID: 3382064341786763962, guid: 77ebc8dd958efe444ae713d93e47cca0, type: 3}
+  ringTiles: 1
+  groundPrefabOverrides:
+  - {fileID: 3248011928711301190, guid: 9cbffb2b4420cba46b8f52da9b7505f3, type: 3}
+  - {fileID: 7228034901697769925, guid: 7358b6b75dfd438499b6b16fbbd53956, type: 3}
+  - {fileID: 1436173067069120879, guid: b674c8f9621e5ce49b71ef13a6ca6d62, type: 3}
+  - {fileID: 1488366577194221518, guid: 44ffcec836dba894384fd29372d35afa, type: 3}
+  - {fileID: 1009531259369114479, guid: a9d94143011966e4b96713f1bc7a62e1, type: 3}
+  waterCellPrefab: {fileID: 8009636144990149854, guid: 5f613beb54577474184a9c7e97c5716d, type: 3}
+  raftPrefab: {fileID: 2692008359218506523, guid: d9370b9c665463545894f66aedacabea, type: 3}
+  leverPrefab: {fileID: 0}
+  lighthousePrefab: {fileID: 0}
+  pearlPrefab: {fileID: 0}
+  previewMarkerPrefab: {fileID: 0}
+  routeMarkerPrefab: {fileID: 0}
+  keyMarkerPrefab: {fileID: 0}
+  effectMaterial: {fileID: 0}
+  zoneColors:
+  - {r: 1, g: 0.62, b: 0.11, a: 1}
+  - {r: 0.88, g: 0.34, b: 0.99, a: 1}
+  - {r: 0.18, g: 0.9, b: 0.84, a: 1}
+  - {r: 0.72, g: 0.95, b: 0.36, a: 1}

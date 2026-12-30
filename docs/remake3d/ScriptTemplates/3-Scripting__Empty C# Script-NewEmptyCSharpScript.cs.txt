@@ -1,0 +1,11 @@
+using UnityEngine;
+
+    #ROOTNAMESPACEBEGIN#
+/// <summary>
+/// TODO: one sentence - what this class is for. (In Assets/Scripts/Core delete "using UnityEngine;".)
+/// </summary>
+public class #SCRIPTNAME#
+{
+    #NOTRIM#
+}
+#ROOTNAMESPACEEND#

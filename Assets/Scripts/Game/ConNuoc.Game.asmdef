@@ -1,0 +1,20 @@
+{
+    "name": "ConNuoc.Game",
+    "rootNamespace": "ConNuoc.Game",
+    "references": [
+        "GUID:5b8706a8da4ccdf4b961edbbff293e12",
+        "GUID:75469ad4d38634e559750d17036d5f7c",
+        "GUID:2bafac87e7f4b9b418d9448d219b01ab",
+        "GUID:620356f56c9234c48848bc81dd148102",
+        "GUID:6055be8ebefd69e48b49212b09b47b2f"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

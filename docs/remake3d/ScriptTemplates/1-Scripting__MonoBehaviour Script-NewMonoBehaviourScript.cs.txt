@@ -1,0 +1,29 @@
+using UnityEngine;
+
+    #ROOTNAMESPACEBEGIN#
+/// <summary>
+/// TODO: one sentence - what this component shows or does in the turn loop.
+/// </summary>
+public class #SCRIPTNAME# : MonoBehaviour
+{
+    // ---- Inspector ----
+
+    // ---- State ----
+
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Start()
+    {
+        #NOTRIM#
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        #NOTRIM#
+    }
+
+    // ---- Public API ----
+
+    // ---- Helpers ----
+}
+#ROOTNAMESPACEEND#
